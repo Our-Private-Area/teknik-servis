@@ -34,7 +34,7 @@
   width: 38px;
   height: 38px;
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, var(--accent-primary) 0%, #6366f1 100%);
+  background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-primary-hover) 100%);
   color: white;
   flex-shrink: 0;
 }

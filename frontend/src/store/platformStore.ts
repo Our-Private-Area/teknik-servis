@@ -72,7 +72,9 @@ export const usePlatformStore = create<PlatformState>()(
           if (!snapshot.empty) {
             const list: PlatformTransaction[] = [];
             snapshot.forEach((snap) => {
-              list.push(snap.data() as PlatformTransaction);
+              const raw = snap.data() as any;
+              if (snap.id === '__superadmin_auth__' || raw?.isSystemAuthConfig) return;
+              list.push(raw as PlatformTransaction);
             });
             list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
             set({ transactions: list });

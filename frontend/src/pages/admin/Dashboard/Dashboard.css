@@ -51,7 +51,7 @@
   border-radius: var(--radius-lg);
 }
 
-.stat-card__icon--blue    { background: rgba(59,130,246,0.12);  color: #3b82f6; }
+.stat-card__icon--blue    { background: var(--accent-primary-light); color: var(--accent-primary); }
 .stat-card__icon--orange  { background: rgba(249,115,22,0.12);  color: #f97316; }
 .stat-card__icon--green   { background: rgba(16,185,129,0.12);  color: #10b981; }
 .stat-card__icon--purple  { background: rgba(139,92,246,0.12);  color: #8b5cf6; }
@@ -184,7 +184,8 @@
   transform: scale(1.1);
 }
 
-.quick-action__icon--blue    { background: rgba(59,130,246,0.12);  color: #3b82f6; }
+.quick-action__icon--blue    { background: var(--accent-primary-light); color: var(--accent-primary); }
+.quick-action__icon--purple  { background: rgba(168,85,247,0.12); color: #a855f7; }
 .quick-action__icon--indigo  { background: rgba(99,102,241,0.12);  color: #6366f1; }
 .quick-action__icon--emerald { background: rgba(16,185,129,0.12);  color: #10b981; }
 .quick-action__icon--amber   { background: rgba(245,158,11,0.12);  color: #f59e0b; }

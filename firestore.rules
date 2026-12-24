@@ -73,5 +73,10 @@ service cloud.firestore {
         allow read, write: if true;
       }
     }
+
+    // 9. Platform Ayarları (Süper Admin Kimlik Özeti vb.)
+    match /platformSettings/{settingId} {
+      allow read, write: if isSignedIn();
+    }
   }
 }

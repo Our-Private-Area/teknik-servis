@@ -37,6 +37,9 @@ import {
   Eraser,
   Volume2,
   VolumeX,
+  KeyRound,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { useTenantStore, getTenantDefaultEmail, PLATFORM_DOMAIN } from '../../store/tenantStore';
 import { usePlatformStore } from '../../store/platformStore';
@@ -69,7 +72,7 @@ export default function SuperAdminDashboard() {
   const navigate = useNavigate();
   const { tenants, currentTenant, setCurrentTenant, createTenant, updateTenant, updateCurrentTenant } = useTenantStore();
   const { transactions, addTransaction, deleteTransaction } = usePlatformStore();
-  const { currentUser, logout } = useAuthStore();
+  const { currentUser, logout, changeSuperAdminPassword, getSuperAdminCredentialMeta } = useAuthStore();
 
   const [activeTab, setActiveTab] = useState<'tenants' | 'finances' | 'support'>('tenants');
   const [searchTenant, setSearchTenant] = useState('');
@@ -220,6 +223,67 @@ export default function SuperAdminDashboard() {
     (acc, c) => acc + (c.unreadCountSuperAdmin || 0),
     0
   );
+
+  // Süper Admin Şifre Değiştirme Modalı State
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [currentAdminPassword, setCurrentAdminPassword] = useState('');
+  const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [confirmAdminPassword, setConfirmAdminPassword] = useState('');
+  const [showCurrentAdminPass, setShowCurrentAdminPass] = useState(false);
+  const [showNewAdminPass, setShowNewAdminPass] = useState(false);
+  const [isSavingAdminPassword, setIsSavingAdminPassword] = useState(false);
+  const [adminCredMeta, setAdminCredMeta] = useState<{ email: string; updatedAt?: string }>({
+    email: currentUser?.email || 'admin@teknikpro.com',
+  });
+
+  const handleOpenPasswordModal = () => {
+    setCurrentAdminPassword('');
+    setNewAdminPassword('');
+    setConfirmAdminPassword('');
+    setShowCurrentAdminPass(false);
+    setShowNewAdminPass(false);
+    setShowPasswordModal(true);
+    getSuperAdminCredentialMeta()
+      .then((meta) => setAdminCredMeta(meta))
+      .catch(() => {});
+  };
+
+  const handleChangeSuperAdminPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSavingAdminPassword) return;
+
+    if (newAdminPassword.trim().length < 6) {
+      toast.error('Yeni şifre en az 6 karakter olmalıdır.');
+      return;
+    }
+
+    if (newAdminPassword.trim() !== confirmAdminPassword.trim()) {
+      toast.error('Yeni şifre ile şifre tekrarı eşleşmiyor.');
+      return;
+    }
+
+    setIsSavingAdminPassword(true);
+    try {
+      const res = await changeSuperAdminPassword(currentAdminPassword, newAdminPassword);
+      if (!res.success) {
+        toast.error(res.message || 'Şifre güncellenemedi.');
+        return;
+      }
+
+      toast.success('Süper Admin şifreniz güncellendi ve veritabanına kaydedildi!');
+      if (res.updatedAt) {
+        setAdminCredMeta((prev) => ({ ...prev, updatedAt: res.updatedAt }));
+      }
+      setShowPasswordModal(false);
+      setCurrentAdminPassword('');
+      setNewAdminPassword('');
+      setConfirmAdminPassword('');
+    } catch {
+      toast.error('Şifre güncellenirken bir hata oluştu.');
+    } finally {
+      setIsSavingAdminPassword(false);
+    }
+  };
 
   // Modals & Editing
   const [showTenantModal, setShowTenantModal] = useState(false);
@@ -579,6 +643,27 @@ export default function SuperAdminDashboard() {
             >
               {supportSoundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
               <span>{supportSoundEnabled ? 'Ses Açık' : 'Ses Kapalı'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenPasswordModal}
+              title="Süper Admin Giriş Şifresini Değiştir"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '8px 12px',
+                borderRadius: 8,
+                background: 'rgba(251, 191, 36, 0.12)',
+                color: '#fbbf24',
+                border: '1px solid rgba(251, 191, 36, 0.28)',
+                cursor: 'pointer',
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            >
+              <KeyRound size={15} />
+              <span>Şifre Değiştir</span>
             </button>
             <Link to="/panel" className="super-btn-goto-panel">
               <span>Aktif Dükkan Paneline Git</span>
@@ -2115,6 +2200,232 @@ export default function SuperAdminDashboard() {
                   style={{ padding: '10px 20px', borderRadius: 8, background: txType === 'income' ? '#34c759' : '#ef4444', border: 'none', color: 'white', fontWeight: 600, cursor: 'pointer' }}
                 >
                   Hareketi Kaydet
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 3: Super Admin Password Change */}
+      {showPasswordModal && (
+        <div
+          className="super-modal-backdrop"
+          onClick={() => {
+            if (!isSavingAdminPassword) setShowPasswordModal(false);
+          }}
+        >
+          <div
+            className="super-modal"
+            style={{ maxWidth: 460 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 10,
+                    background: 'rgba(251, 191, 36, 0.14)',
+                    color: '#fbbf24',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <KeyRound size={18} />
+                </div>
+                <div>
+                  <h2 style={{ fontSize: 17, fontWeight: 700, margin: 0, color: 'white' }}>
+                    Süper Admin Şifresini Değiştir
+                  </h2>
+                  <span style={{ fontSize: 11.5, color: '#94a3b8' }}>
+                    Şifreniz SHA-256 ile şifrelenerek Firestore veritabanında saklanır
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPasswordModal(false)}
+                disabled={isSavingAdminPassword}
+                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 18 }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: 8,
+                background: 'rgba(255, 255, 255, 0.04)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                marginBottom: 16,
+                fontSize: 12,
+                color: '#cbd5e1',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 3,
+              }}
+            >
+              <div>
+                Yönetici Hesabı: <strong style={{ color: 'white' }}>{adminCredMeta.email}</strong>
+              </div>
+              {adminCredMeta.updatedAt && (
+                <div style={{ fontSize: 11, color: '#64748b' }}>
+                  Son veritabanı güncellemesi: {formatChatDateTime(adminCredMeta.updatedAt)}
+                </div>
+              )}
+            </div>
+
+            <form
+              onSubmit={handleChangeSuperAdminPassword}
+              style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#94a3b8' }}>
+                  Mevcut Şifre *
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showCurrentAdminPass ? 'text' : 'password'}
+                    value={currentAdminPassword}
+                    onChange={(e) => setCurrentAdminPassword(e.target.value)}
+                    placeholder="Mevcut şifrenizi girin"
+                    required
+                    autoFocus
+                    style={{
+                      width: '100%',
+                      padding: '10px 38px 10px 12px',
+                      borderRadius: 8,
+                      background: '#1e293b',
+                      border: '1px solid rgba(255,255,255,0.12)',
+                      color: 'white',
+                      fontSize: 13.5,
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentAdminPass((v) => !v)}
+                    tabIndex={-1}
+                    style={{
+                      position: 'absolute',
+                      right: 10,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      color: '#94a3b8',
+                      cursor: 'pointer',
+                      display: 'flex',
+                    }}
+                  >
+                    {showCurrentAdminPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#94a3b8' }}>
+                  Yeni Şifre * (En az 6 karakter)
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showNewAdminPass ? 'text' : 'password'}
+                    value={newAdminPassword}
+                    onChange={(e) => setNewAdminPassword(e.target.value)}
+                    placeholder="Yeni şifrenizi belirleyin"
+                    minLength={6}
+                    required
+                    style={{
+                      width: '100%',
+                      padding: '10px 38px 10px 12px',
+                      borderRadius: 8,
+                      background: '#1e293b',
+                      border: '1px solid rgba(255,255,255,0.12)',
+                      color: 'white',
+                      fontSize: 13.5,
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewAdminPass((v) => !v)}
+                    tabIndex={-1}
+                    style={{
+                      position: 'absolute',
+                      right: 10,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      color: '#94a3b8',
+                      cursor: 'pointer',
+                      display: 'flex',
+                    }}
+                  >
+                    {showNewAdminPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#94a3b8' }}>
+                  Yeni Şifre (Tekrar) *
+                </label>
+                <input
+                  type={showNewAdminPass ? 'text' : 'password'}
+                  value={confirmAdminPassword}
+                  onChange={(e) => setConfirmAdminPassword(e.target.value)}
+                  placeholder="Yeni şifrenizi tekrar girin"
+                  minLength={6}
+                  required
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: 8,
+                    background: '#1e293b',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    color: 'white',
+                    fontSize: 13.5,
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setShowPasswordModal(false)}
+                  disabled={isSavingAdminPassword}
+                  style={{
+                    padding: '10px 16px',
+                    borderRadius: 8,
+                    background: 'transparent',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    color: '#94a3b8',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Vazgeç
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingAdminPassword}
+                  style={{
+                    padding: '10px 20px',
+                    borderRadius: 8,
+                    background: '#f59e0b',
+                    border: 'none',
+                    color: '#111827',
+                    fontWeight: 700,
+                    cursor: isSavingAdminPassword ? 'wait' : 'pointer',
+                    opacity: isSavingAdminPassword ? 0.7 : 1,
+                  }}
+                >
+                  {isSavingAdminPassword ? 'Kaydediliyor...' : 'Şifreyi Güncelle'}
                 </button>
               </div>
             </form>

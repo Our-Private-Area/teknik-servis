@@ -3,7 +3,7 @@
    Harici ses dosyası gerektirmez, tarayıcıda anında çalışır.
    ============================================= */
 
-export type ChatSoundScope = 'tenant' | 'superadmin';
+export type ChatSoundScope = 'tenant' | 'superadmin' | 'customer';
 
 const SOUND_PREF_KEY_PREFIX = 'tp_chat_sound_enabled_';
 const SOUND_PREF_EVENT = 'tp_chat_sound_pref_changed';
@@ -12,6 +12,7 @@ let sharedAudioCtx: AudioContext | null = null;
 const lastPlayedAt: Record<ChatSoundScope, number> = {
   tenant: 0,
   superadmin: 0,
+  customer: 0,
 };
 
 function getPrefKey(scope: ChatSoundScope): string {
@@ -34,6 +35,10 @@ function getAudioContext(): AudioContext | null {
   } catch {
     return null;
   }
+}
+
+export function unlockChatAudio(): void {
+  getAudioContext();
 }
 
 export function isChatSoundEnabled(scope: ChatSoundScope): boolean {

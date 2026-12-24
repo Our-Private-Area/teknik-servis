@@ -18,7 +18,12 @@ import {
 } from 'lucide-react';
 import { useThemeStore } from '../../../store/themeStore';
 import { useTenantStore } from '../../../store/tenantStore';
-import { ADMIN_PRESET_COLORS, ADMIN_BG_PRESETS, applyAdminTheme } from '../../../utils/themeUtils';
+import {
+  ADMIN_PRESET_COLORS,
+  ADMIN_BG_PRESETS,
+  applyAdminTheme,
+  getPresetLightPreview,
+} from '../../../utils/themeUtils';
 import toast from 'react-hot-toast';
 
 export default function SettingsPage() {
@@ -36,9 +41,15 @@ export default function SettingsPage() {
   const [terms, setTerms] = useState(currentTenant.terms || '');
   const [isSaving, setIsSaving] = useState(false);
 
+  const resolveThemeMode = (t?: typeof currentTenant.theme): 'default' | 'website_colors' | 'custom' => {
+    if (t?.adminThemeMode) return t.adminThemeMode;
+    if (t?.primaryColor && t.primaryColor.toLowerCase() !== '#0071e3') return 'website_colors';
+    return 'default';
+  };
+
   // Panel Tema Vurgu Rengi Seçenekleri (Default, Web Sitesi veya Özel Renk)
   const [adminThemeMode, setAdminThemeMode] = useState<'default' | 'website_colors' | 'custom'>(
-    currentTenant.theme?.adminThemeMode || 'default'
+    () => resolveThemeMode(currentTenant.theme)
   );
   const [adminPrimaryColor, setAdminPrimaryColor] = useState(
     currentTenant.theme?.adminPrimaryColor || currentTenant.theme?.primaryColor || '#3b82f6'
@@ -63,7 +74,7 @@ export default function SettingsPage() {
     setCargoCode(currentTenant.cargoCode || '');
     setWarrantyDays(currentTenant.warrantyDays || 90);
     setTerms(currentTenant.terms || '');
-    setAdminThemeMode(currentTenant.theme?.adminThemeMode || 'default');
+    setAdminThemeMode(resolveThemeMode(currentTenant.theme));
     setAdminPrimaryColor(
       currentTenant.theme?.adminPrimaryColor || currentTenant.theme?.primaryColor || '#3b82f6'
     );
@@ -253,8 +264,8 @@ export default function SettingsPage() {
                 style={{
                   padding: '14px',
                   borderRadius: '10px',
-                  border: adminThemeMode === 'default' ? '2px solid var(--accent-primary, #3b82f6)' : '1px solid rgba(255, 255, 255, 0.1)',
-                  background: adminThemeMode === 'default' ? 'rgba(59, 130, 246, 0.08)' : 'rgba(0, 0, 0, 0.2)',
+                  border: adminThemeMode === 'default' ? '2px solid var(--accent-primary, #3b82f6)' : '1px solid var(--border-primary)',
+                  background: adminThemeMode === 'default' ? 'var(--accent-primary-light)' : 'var(--bg-tertiary)',
                   cursor: 'pointer',
                   transition: 'all 0.2s',
                   display: 'flex',
@@ -264,12 +275,12 @@ export default function SettingsPage() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ width: 14, height: 14, borderRadius: '50%', background: '#3b82f6', border: '2px solid white' }} />
-                    <span style={{ fontWeight: 600, fontSize: '13px' }}>Standart Tema</span>
+                    <span style={{ width: 14, height: 14, borderRadius: '50%', background: '#3b82f6', border: '2px solid var(--bg-card)' }} />
+                    <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>Standart Tema</span>
                   </div>
                   {adminThemeMode === 'default' && <Check size={14} color="var(--accent-primary, #3b82f6)" />}
                 </div>
-                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary, #94a3b8)', lineHeight: 1.4 }}>
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                   TeknikPro'nun orijinal klasik mavi renk paletini korur.
                 </p>
               </div>
@@ -280,8 +291,8 @@ export default function SettingsPage() {
                 style={{
                   padding: '14px',
                   borderRadius: '10px',
-                  border: adminThemeMode === 'website_colors' ? '2px solid var(--accent-primary, #3b82f6)' : '1px solid rgba(255, 255, 255, 0.1)',
-                  background: adminThemeMode === 'website_colors' ? 'rgba(59, 130, 246, 0.08)' : 'rgba(0, 0, 0, 0.2)',
+                  border: adminThemeMode === 'website_colors' ? '2px solid var(--accent-primary, #3b82f6)' : '1px solid var(--border-primary)',
+                  background: adminThemeMode === 'website_colors' ? 'var(--accent-primary-light)' : 'var(--bg-tertiary)',
                   cursor: 'pointer',
                   transition: 'all 0.2s',
                   display: 'flex',
@@ -291,13 +302,13 @@ export default function SettingsPage() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ width: 14, height: 14, borderRadius: '50%', background: currentTenant.theme?.primaryColor || '#0071e3', border: '2px solid white' }} />
-                    <span style={{ fontWeight: 600, fontSize: '13px' }}>Web Sitesi Renkleri</span>
+                    <span style={{ width: 14, height: 14, borderRadius: '50%', background: currentTenant.theme?.primaryColor || '#0071e3', border: '2px solid var(--bg-card)' }} />
+                    <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>Web Sitesi Renkleri</span>
                   </div>
                   {adminThemeMode === 'website_colors' && <Check size={14} color="var(--accent-primary, #3b82f6)" />}
                 </div>
-                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary, #94a3b8)', lineHeight: 1.4 }}>
-                  Müşteri web sayfanızdaki marka rengini (<code>{currentTenant.theme?.primaryColor || '#0071e3'}</code>) panele uygular.
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                  Müşteri web sayfanızdaki marka rengini (<code>{currentTenant.theme?.primaryColor || '#0071e3'}</code>) hem koyu hem açık temaya uygular.
                 </p>
               </div>
 
@@ -307,8 +318,8 @@ export default function SettingsPage() {
                 style={{
                   padding: '14px',
                   borderRadius: '10px',
-                  border: adminThemeMode === 'custom' ? '2px solid var(--accent-primary, #3b82f6)' : '1px solid rgba(255, 255, 255, 0.1)',
-                  background: adminThemeMode === 'custom' ? 'rgba(59, 130, 246, 0.08)' : 'rgba(0, 0, 0, 0.2)',
+                  border: adminThemeMode === 'custom' ? '2px solid var(--accent-primary, #3b82f6)' : '1px solid var(--border-primary)',
+                  background: adminThemeMode === 'custom' ? 'var(--accent-primary-light)' : 'var(--bg-tertiary)',
                   cursor: 'pointer',
                   transition: 'all 0.2s',
                   display: 'flex',
@@ -318,21 +329,21 @@ export default function SettingsPage() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ width: 14, height: 14, borderRadius: '50%', background: adminPrimaryColor, border: '2px solid white' }} />
-                    <span style={{ fontWeight: 600, fontSize: '13px' }}>Özel Panel Rengi</span>
+                    <span style={{ width: 14, height: 14, borderRadius: '50%', background: adminPrimaryColor, border: '2px solid var(--bg-card)' }} />
+                    <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>Özel Panel Rengi</span>
                   </div>
                   {adminThemeMode === 'custom' && <Check size={14} color="var(--accent-primary, #3b82f6)" />}
                 </div>
-                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary, #94a3b8)', lineHeight: 1.4 }}>
-                  Paneliniz için istediğiniz rengi seçin veya hazır modern paletlerden belirleyin.
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                  Paneliniz için istediğiniz rengi seçin; açık ve koyu temalar otomatik uyum sağlar.
                 </p>
               </div>
             </div>
 
             {/* Custom Color Selector (Visible when custom is selected) */}
             {adminThemeMode === 'custom' && (
-              <div style={{ background: 'rgba(0, 0, 0, 0.25)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: 10, padding: '16px', marginTop: 10 }}>
-                <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: 10, color: 'var(--text-secondary, #94a3b8)' }}>
+              <div style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-primary)', borderRadius: 10, padding: '16px', marginTop: 10 }}>
+                <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: 10, color: 'var(--text-secondary)' }}>
                   Hazır Modern Paletler:
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: 14 }}>
@@ -350,9 +361,9 @@ export default function SettingsPage() {
                           gap: 6,
                           padding: '6px 12px',
                           borderRadius: 8,
-                          background: isSelected ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)',
-                          border: isSelected ? `2px solid ${p.hex}` : '1px solid rgba(255, 255, 255, 0.1)',
-                          color: 'white',
+                          background: isSelected ? 'var(--accent-primary-light)' : 'var(--bg-card)',
+                          border: isSelected ? `2px solid ${p.hex}` : '1px solid var(--border-primary)',
+                          color: 'var(--text-primary)',
                           fontSize: 12,
                           fontWeight: isSelected ? 700 : 500,
                           cursor: 'pointer',
@@ -368,7 +379,7 @@ export default function SettingsPage() {
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary, #94a3b8)' }}>Serbest Renk Seçici:</label>
+                    <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Serbest Renk Seçici:</label>
                     <input
                       type="color"
                       value={adminPrimaryColor}
@@ -379,13 +390,13 @@ export default function SettingsPage() {
                         padding: 2,
                         borderRadius: 8,
                         background: 'transparent',
-                        border: '1px solid rgba(255, 255, 255, 0.2)',
+                        border: '1px solid var(--border-secondary)',
                         cursor: 'pointer',
                       }}
                     />
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ fontSize: 12, color: 'var(--text-muted, #94a3b8)' }}>HEX:</span>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>HEX:</span>
                     <input
                       type="text"
                       value={adminPrimaryColor}
@@ -395,9 +406,9 @@ export default function SettingsPage() {
                         width: 100,
                         padding: '6px 10px',
                         borderRadius: 6,
-                        background: 'rgba(0, 0, 0, 0.3)',
-                        border: '1px solid rgba(255, 255, 255, 0.15)',
-                        color: 'white',
+                        background: 'var(--bg-input)',
+                        border: '1px solid var(--border-primary)',
+                        color: 'var(--text-primary)',
                         fontSize: 12,
                         fontFamily: 'monospace',
                         fontWeight: 600,
@@ -408,15 +419,15 @@ export default function SettingsPage() {
               </div>
             )}
 
-            {/* Background Atmosphere Section (Replacing default Navy) */}
-            <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
+            {/* Background Atmosphere Section (Dark & Light Harmony) */}
+            <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--border-primary)' }}>
               <div style={{ marginBottom: 12 }}>
-                <div style={{ fontWeight: 600, fontSize: '14px', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ fontWeight: 600, fontSize: '14px', display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-primary)' }}>
                   <Layers size={15} color="var(--accent-primary, #3b82f6)" />
-                  <span>Yönetim Paneli Arka Plan Atmosferi (Lacivert Değişimi)</span>
+                  <span>Yönetim Paneli Arka Plan Atmosferi (Koyu & Açık Tema Uyumlu)</span>
                 </div>
                 <small style={{ color: 'var(--text-muted, #94a3b8)' }}>
-                  Panelin ana zemin, sol menü ve kart renk tonunu belirleyin. Mevcut lacivert tonları yerine saf siyah (OLED), platin füme grafit, obsidyen mor, zümrüt, espresso, bordo veya kendi belirleyeceğiniz özel bir rengi seçebilirsiniz.
+                  Panelin ana zemin, sol menü ve kart tonunu belirleyin. Seçtiğiniz atmosfer hem koyu temada hem de açık temada kendi renk karakterini korur.
                 </small>
               </div>
 
@@ -424,6 +435,17 @@ export default function SettingsPage() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '10px', marginBottom: 14 }}>
                 {ADMIN_BG_PRESETS.map((preset) => {
                   const isSelected = adminBgPreset === preset.id;
+                  const previewAccent =
+                    adminThemeMode === 'website_colors'
+                      ? currentTenant.theme?.primaryColor
+                      : adminThemeMode === 'custom'
+                      ? adminPrimaryColor
+                      : undefined;
+                  const swatch =
+                    theme === 'dark'
+                      ? preset
+                      : getPresetLightPreview(preset.id, previewAccent);
+
                   return (
                     <div
                       key={preset.id}
@@ -431,8 +453,8 @@ export default function SettingsPage() {
                       style={{
                         padding: '12px',
                         borderRadius: '10px',
-                        border: isSelected ? '2px solid var(--accent-primary, #3b82f6)' : '1px solid rgba(255, 255, 255, 0.1)',
-                        background: isSelected ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.25)',
+                        border: isSelected ? '2px solid var(--accent-primary, #3b82f6)' : '1px solid var(--border-primary)',
+                        background: isSelected ? 'var(--accent-primary-light)' : 'var(--bg-tertiary)',
                         cursor: 'pointer',
                         transition: 'all 0.15s ease',
                         display: 'flex',
@@ -441,14 +463,14 @@ export default function SettingsPage() {
                       }}
                     >
                       {/* Swatch preview bar */}
-                      <div style={{ display: 'flex', height: 24, borderRadius: 6, overflow: 'hidden', border: `1px solid ${preset.borderPrimary}` }}>
-                        <div style={{ flex: 1, background: preset.primary }} title="Zemin Rengi" />
-                        <div style={{ flex: 1, background: preset.secondary }} title="Sol Menü & Üst Bar" />
-                        <div style={{ flex: 1.2, background: preset.card }} title="Kart & Tablo Zemin" />
+                      <div style={{ display: 'flex', height: 24, borderRadius: 6, overflow: 'hidden', border: `1px solid ${swatch.borderPrimary}` }}>
+                        <div style={{ flex: 1, background: swatch.primary }} title="Zemin Rengi" />
+                        <div style={{ flex: 1, background: swatch.secondary }} title="Sol Menü & Üst Bar" />
+                        <div style={{ flex: 1.2, background: swatch.card }} title="Kart & Tablo Zemin" />
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: '12px', fontWeight: isSelected ? 700 : 600, color: 'white' }}>
+                        <span style={{ fontSize: '12px', fontWeight: isSelected ? 700 : 600, color: 'var(--text-primary)' }}>
                           {preset.name}
                         </span>
                         {isSelected && <Check size={14} color="var(--accent-primary, #3b82f6)" />}
@@ -461,45 +483,67 @@ export default function SettingsPage() {
                   );
                 })}
 
-                {/* Option 8: Custom Dark Background */}
-                <div
-                  onClick={() => setAdminBgPreset('custom')}
-                  style={{
-                    padding: '12px',
-                    borderRadius: '10px',
-                    border: adminBgPreset === 'custom' ? '2px solid var(--accent-primary, #3b82f6)' : '1px solid rgba(255, 255, 255, 0.1)',
-                    background: adminBgPreset === 'custom' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.25)',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 8,
-                  }}
-                >
-                  <div style={{ display: 'flex', height: 24, borderRadius: 6, overflow: 'hidden', border: '1px solid rgba(255, 255, 255, 0.15)' }}>
-                    <div style={{ flex: 1, background: adminBgColor }} />
-                    <div style={{ flex: 1, background: adminBgColor, filter: 'brightness(1.3)' }} />
-                    <div style={{ flex: 1.2, background: adminBgColor, filter: 'brightness(1.6)' }} />
-                  </div>
+                {/* Option 8: Custom Background */}
+                {(() => {
+                  const previewAccent =
+                    adminThemeMode === 'website_colors'
+                      ? currentTenant.theme?.primaryColor
+                      : adminThemeMode === 'custom'
+                      ? adminPrimaryColor
+                      : undefined;
+                  const customLight = getPresetLightPreview('custom', previewAccent, adminBgColor);
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '12px', fontWeight: adminBgPreset === 'custom' ? 700 : 600, color: 'white' }}>
-                      Özel Koyu Renk
-                    </span>
-                    {adminBgPreset === 'custom' && <Check size={14} color="var(--accent-primary, #3b82f6)" />}
-                  </div>
+                  return (
+                    <div
+                      onClick={() => setAdminBgPreset('custom')}
+                      style={{
+                        padding: '12px',
+                        borderRadius: '10px',
+                        border: adminBgPreset === 'custom' ? '2px solid var(--accent-primary, #3b82f6)' : '1px solid var(--border-primary)',
+                        background: adminBgPreset === 'custom' ? 'var(--accent-primary-light)' : 'var(--bg-tertiary)',
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                      }}
+                    >
+                      <div style={{ display: 'flex', height: 24, borderRadius: 6, overflow: 'hidden', border: '1px solid var(--border-secondary)' }}>
+                        {theme === 'dark' ? (
+                          <>
+                            <div style={{ flex: 1, background: adminBgColor }} />
+                            <div style={{ flex: 1, background: adminBgColor, filter: 'brightness(1.3)' }} />
+                            <div style={{ flex: 1.2, background: adminBgColor, filter: 'brightness(1.6)' }} />
+                          </>
+                        ) : (
+                          <>
+                            <div style={{ flex: 1, background: customLight.primary }} />
+                            <div style={{ flex: 1, background: customLight.secondary }} />
+                            <div style={{ flex: 1.2, background: customLight.card }} />
+                          </>
+                        )}
+                      </div>
 
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted, #94a3b8)', lineHeight: 1.3 }}>
-                    Kendi seçeceğiniz HEX zemin kodu
-                  </span>
-                </div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <span style={{ fontSize: '12px', fontWeight: adminBgPreset === 'custom' ? 700 : 600, color: 'var(--text-primary)' }}>
+                          Özel Atmosfer Rengi
+                        </span>
+                        {adminBgPreset === 'custom' && <Check size={14} color="var(--accent-primary, #3b82f6)" />}
+                      </div>
+
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted, #94a3b8)', lineHeight: 1.3 }}>
+                        Kendi seçeceğiniz HEX zemin kodu
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Custom Dark Background Color Picker */}
               {adminBgPreset === 'custom' && (
-                <div style={{ background: 'rgba(0, 0, 0, 0.3)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: 8, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 12 }}>
+                <div style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-primary)', borderRadius: 8, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 12 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary, #94a3b8)' }}>Zemin Rengi:</label>
+                    <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Zemin Rengi:</label>
                     <input
                       type="color"
                       value={adminBgColor}
@@ -510,13 +554,13 @@ export default function SettingsPage() {
                         padding: 2,
                         borderRadius: 6,
                         background: 'transparent',
-                        border: '1px solid rgba(255, 255, 255, 0.2)',
+                        border: '1px solid var(--border-secondary)',
                         cursor: 'pointer',
                       }}
                     />
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ fontSize: 12, color: 'var(--text-muted, #94a3b8)' }}>HEX:</span>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>HEX:</span>
                     <input
                       type="text"
                       value={adminBgColor}
@@ -526,17 +570,17 @@ export default function SettingsPage() {
                         width: 100,
                         padding: '6px 10px',
                         borderRadius: 6,
-                        background: 'rgba(0, 0, 0, 0.4)',
-                        border: '1px solid rgba(255, 255, 255, 0.15)',
-                        color: 'white',
+                        background: 'var(--bg-input)',
+                        border: '1px solid var(--border-primary)',
+                        color: 'var(--text-primary)',
                         fontSize: 12,
                         fontFamily: 'monospace',
                         fontWeight: 600,
                       }}
                     />
                   </div>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted, #94a3b8)' }}>
-                    💡 İpucu: Koyu bir renk seçtiğinizde kartlar, menü ve çerçeve katmanları sistem tarafından otomatik tonlanır.
+                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    💡 İpucu: Seçtiğiniz rengin tonu açık temada da otomatik olarak yumuşak pastel katmanlara dönüştürülür.
                   </span>
                 </div>
               )}
@@ -585,7 +629,7 @@ export default function SettingsPage() {
                 <span style={{ fontSize: '11px', fontWeight: 700, padding: '5px 12px', borderRadius: 6, background: 'var(--accent-primary, #3b82f6)', color: 'white' }}>
                   Kaydet Butonu
                 </span>
-                <span style={{ fontSize: '11px', fontWeight: 600, padding: '5px 10px', borderRadius: 6, background: 'var(--bg-card, #141921)', border: '1px solid var(--border-primary, rgba(255,255,255,0.1))', color: 'white' }}>
+                <span style={{ fontSize: '11px', fontWeight: 600, padding: '5px 10px', borderRadius: 6, background: 'var(--bg-card)', border: '1px solid var(--border-primary)', color: 'var(--text-primary)' }}>
                   Kart Zemin
                 </span>
               </div>

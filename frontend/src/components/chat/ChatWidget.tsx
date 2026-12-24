@@ -10,6 +10,8 @@ import {
   Eraser,
   MessageSquarePlus,
   AlertTriangle,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Tenant } from '../../types';
@@ -24,7 +26,16 @@ import {
   deleteConversation,
   formatChatDate,
   formatChatDateTime,
+  parseChatDate,
 } from '../../services/chatService';
+import {
+  isChatSoundEnabled,
+  setChatSoundEnabled,
+  subscribeChatSoundPreference,
+  playChatNotificationSound,
+  playChimeSound,
+  unlockChatAudio,
+} from '../../utils/soundNotification';
 import './ChatWidget.css';
 
 interface ChatWidgetProps {
@@ -51,9 +62,35 @@ export default function ChatWidget({ tenant }: ChatWidgetProps) {
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
   const [chatStartedAt, setChatStartedAt] = useState<string>(() => new Date().toISOString());
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() =>
+    isChatSoundEnabled('customer')
+  );
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const isOpenRef = useRef<boolean>(isOpen);
+  const prevReplyCountRef = useRef<number | null>(null);
+  isOpenRef.current = isOpen;
+
   const primaryColor = tenant.theme?.primaryColor || '#0071e3';
+
+  // Ses tercihini sekmeler arası senkron tut
+  useEffect(() => {
+    return subscribeChatSoundPreference('customer', (enabled) => {
+      setSoundEnabled(enabled);
+    });
+  }, []);
+
+  const handleToggleSound = () => {
+    const next = !soundEnabled;
+    setChatSoundEnabled('customer', next);
+    setSoundEnabled(next);
+    if (next) {
+      playChimeSound();
+      toast.success('Sohbet bildirim sesi açıldı.');
+    } else {
+      toast('Sohbet bildirim sesi kapatıldı.', { icon: '🔇' });
+    }
+  };
 
   // 1. Session ve Yerel Bilgileri Yükle
   useEffect(() => {
@@ -94,16 +131,35 @@ export default function ChatWidget({ tenant }: ChatWidgetProps) {
     }
   };
 
-  // 2. Canlı Mesajları Dinle (onSnapshot)
+  // 2. Canlı Mesajları Dinle (onSnapshot) ve işletmeden yeni cevap geldiğinde bildirim sesi çal
   useEffect(() => {
-    if (!conversation?.id) return;
+    if (!conversation?.id) {
+      prevReplyCountRef.current = null;
+      return;
+    }
+    prevReplyCountRef.current = null;
 
     const unsubscribe = subscribeToMessages(conversation.id, (newMsgs) => {
+      const businessReplies = newMsgs.filter((m) => m.senderType !== 'customer');
+      const replyCount = businessReplies.length;
+
+      if (prevReplyCountRef.current !== null && replyCount > prevReplyCountRef.current) {
+        const latestReply = businessReplies[businessReplies.length - 1];
+        const latestMs = parseChatDate(latestReply?.createdAt)?.getTime() || 0;
+        // Yalnızca yeni gelen canlı yanıtlar için ses çal (eski geçmiş yüklemesinde çalma)
+        if (!latestMs || Date.now() - latestMs < 45000) {
+          playChatNotificationSound('customer');
+        }
+      }
+      prevReplyCountRef.current = replyCount;
+
       setMessages(newMsgs);
-      // Chat kapalıyken işletmeden mesaj gelirse unreadCount artır
-      if (!isOpen) {
-        const tenantMsgs = newMsgs.filter((m) => m.senderType === 'tenant' && !m.isRead);
+
+      if (!isOpenRef.current) {
+        const tenantMsgs = businessReplies.filter((m) => !m.isRead);
         setUnreadCount(tenantMsgs.length);
+      } else {
+        markConversationAsRead(conversation.id, 'customer');
       }
     });
 
@@ -121,7 +177,7 @@ export default function ChatWidget({ tenant }: ChatWidgetProps) {
       unsubscribe();
       window.removeEventListener('tp_live_chat_event', handleExternalDelete);
     };
-  }, [conversation?.id, isOpen]);
+  }, [conversation?.id]);
 
   // Chat açıldığında okundu işaretle
   useEffect(() => {
@@ -142,6 +198,7 @@ export default function ChatWidget({ tenant }: ChatWidgetProps) {
   const handleStartChat = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerName.trim()) return;
+    unlockChatAudio();
 
     const activeSid = sessionId || generateSessionId();
     if (!sessionId) {
@@ -163,6 +220,7 @@ export default function ChatWidget({ tenant }: ChatWidgetProps) {
   const handleSendMessage = async (customText?: string) => {
     const textToSend = (customText || inputText).trim();
     if (!textToSend || isSending) return;
+    unlockChatAudio();
 
     setIsSending(true);
     if (!customText) setInputText('');
@@ -303,7 +361,10 @@ export default function ChatWidget({ tenant }: ChatWidgetProps) {
         <button
           type="button"
           className="tp-chat-trigger"
-          onClick={() => setIsOpen(true)}
+          onClick={() => {
+            unlockChatAudio();
+            setIsOpen(true);
+          }}
           aria-label="Canlı Destek Başlat"
         >
           <MessageCircle size={20} />
@@ -333,6 +394,22 @@ export default function ChatWidget({ tenant }: ChatWidgetProps) {
             </div>
 
             <div className="tp-chat-header__actions">
+              <button
+                type="button"
+                className={`tp-chat-header__sound-btn ${
+                  soundEnabled ? 'tp-chat-header__sound-btn--on' : 'tp-chat-header__sound-btn--off'
+                }`}
+                onClick={handleToggleSound}
+                title={
+                  soundEnabled
+                    ? 'Bildirim sesi açık (Kapatmak için tıklayın)'
+                    : 'Bildirim sesi kapalı (Açmak için tıklayın)'
+                }
+                aria-label={soundEnabled ? 'Bildirim sesini kapat' : 'Bildirim sesini aç'}
+              >
+                {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                <span>{soundEnabled ? 'Ses' : 'Sessiz'}</span>
+              </button>
               <button
                 type="button"
                 className="tp-chat-header__btn"
