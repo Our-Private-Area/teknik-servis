@@ -17,6 +17,8 @@ import {
   Smartphone,
   Users,
   MessageSquare,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useThemeStore } from '../../store/themeStore';
@@ -24,6 +26,13 @@ import { useTenantStore } from '../../store/tenantStore';
 import { useAuthStore } from '../../store/authStore';
 import { useTenantServices, useTenantCustomers } from '../../hooks/useTenantData';
 import { subscribeToTenantConversations } from '../../services/chatService';
+import {
+  isChatSoundEnabled,
+  setChatSoundEnabled,
+  subscribeChatSoundPreference,
+  playChatNotificationSound,
+  playChimeSound,
+} from '../../utils/soundNotification';
 import { SERVICE_STATUS_MAP } from '../../types';
 import toast from 'react-hot-toast';
 import './Header.css';
@@ -48,15 +57,45 @@ export default function Header({ title, subtitle, onToggleSidebar }: HeaderProps
   const [isOpen, setIsOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [chatSoundEnabled, setChatSoundEnabledState] = useState(() =>
+    isChatSoundEnabled('tenant')
+  );
+  const prevUnreadCountRef = useRef<number | null>(null);
 
-  // Canlı okunmamış mesajları dinle
+  // Ses tercih değişimini senkronize tut
+  useEffect(() => {
+    return subscribeChatSoundPreference('tenant', (enabled) => {
+      setChatSoundEnabledState(enabled);
+    });
+  }, []);
+
+  const handleToggleChatSound = () => {
+    const next = !chatSoundEnabled;
+    setChatSoundEnabled('tenant', next);
+    setChatSoundEnabledState(next);
+    if (next) {
+      playChimeSound();
+      toast.success('Mesaj bildirim sesi açıldı.');
+    } else {
+      toast('Mesaj bildirim sesi kapatıldı.', { icon: '🔇' });
+    }
+  };
+
+  // Canlı okunmamış mesajları dinle ve yeni mesajda ses çal
   useEffect(() => {
     if (!currentTenant?.id) return;
+    prevUnreadCountRef.current = null;
+
     const unsub = subscribeToTenantConversations(currentTenant.id, (list) => {
       const totalUnread = list.reduce(
         (acc, c) => acc + (c.unreadCountTenant || 0),
         0
       );
+
+      if (prevUnreadCountRef.current !== null && totalUnread > prevUnreadCountRef.current) {
+        playChatNotificationSound('tenant');
+      }
+      prevUnreadCountRef.current = totalUnread;
       setUnreadChatCount(totalUnread);
     });
     return () => unsub();
@@ -431,6 +470,22 @@ export default function Header({ title, subtitle, onToggleSidebar }: HeaderProps
             title={theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
           >
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+
+          {/* Mesaj Bildirim Sesi Aç/Kapat */}
+          <button
+            type="button"
+            className="header__action-btn"
+            onClick={handleToggleChatSound}
+            title={
+              chatSoundEnabled
+                ? 'Mesaj bildirim sesi açık (Kapatmak için tıklayın)'
+                : 'Mesaj bildirim sesi kapalı (Açmak için tıklayın)'
+            }
+            aria-label={chatSoundEnabled ? 'Bildirim sesini kapat' : 'Bildirim sesini aç'}
+            style={{ color: chatSoundEnabled ? '#22c55e' : undefined }}
+          >
+            {chatSoundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
 
           {/* Canlı Mesajlar & Destek */}

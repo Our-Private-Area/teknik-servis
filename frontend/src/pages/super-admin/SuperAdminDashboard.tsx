@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { Fragment, useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Crown,
@@ -34,6 +34,9 @@ import {
   Headphones,
   Send,
   CheckCheck,
+  Eraser,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useTenantStore, getTenantDefaultEmail, PLATFORM_DOMAIN } from '../../store/tenantStore';
 import { usePlatformStore } from '../../store/platformStore';
@@ -47,7 +50,18 @@ import {
   sendChatMessage,
   markConversationAsRead,
   getOrCreateTenantAdminSupportConversation,
+  deleteChatMessage,
+  clearConversationMessages,
+  formatChatDate,
+  formatChatDateTime,
 } from '../../services/chatService';
+import {
+  isChatSoundEnabled,
+  setChatSoundEnabled,
+  subscribeChatSoundPreference,
+  playChatNotificationSound,
+  playChimeSound,
+} from '../../utils/soundNotification';
 import toast from 'react-hot-toast';
 import './SuperAdminDashboard.css';
 
@@ -66,7 +80,31 @@ export default function SuperAdminDashboard() {
   const [supportMessages, setSupportMessages] = useState<ChatMessage[]>([]);
   const [adminReplyText, setAdminReplyText] = useState('');
   const [isAdminSending, setIsAdminSending] = useState(false);
+  const [confirmClearSupport, setConfirmClearSupport] = useState(false);
+  const [isClearingSupport, setIsClearingSupport] = useState(false);
+  const [supportSoundEnabled, setSupportSoundEnabled] = useState(() =>
+    isChatSoundEnabled('superadmin')
+  );
+  const prevUnreadSupportRef = useRef<number | null>(null);
   const supportMessagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    return subscribeChatSoundPreference('superadmin', (enabled) => {
+      setSupportSoundEnabled(enabled);
+    });
+  }, []);
+
+  const handleToggleSupportSound = () => {
+    const next = !supportSoundEnabled;
+    setChatSoundEnabled('superadmin', next);
+    setSupportSoundEnabled(next);
+    if (next) {
+      playChimeSound();
+      toast.success('Destek mesaj bildirim sesi açıldı.');
+    } else {
+      toast('Destek mesaj bildirim sesi kapatıldı.', { icon: '🔇' });
+    }
+  };
 
   // Tüm kayıtlı işletmeler için destek kanalını garantiye al
   useEffect(() => {
@@ -77,9 +115,19 @@ export default function SuperAdminDashboard() {
     }
   }, [tenants]);
 
-  // Süper admin için tüm işletmelerin destek odalarını canlı dinle
+  // Süper admin için tüm işletmelerin destek odalarını canlı dinle ve yeni mesajda ses çal
   useEffect(() => {
+    prevUnreadSupportRef.current = null;
+
     const unsub = subscribeToSuperAdminConversations((list) => {
+      const totalUnread = list.reduce(
+        (acc, c) => acc + (c.unreadCountSuperAdmin || 0),
+        0
+      );
+      if (prevUnreadSupportRef.current !== null && totalUnread > prevUnreadSupportRef.current) {
+        playChatNotificationSound('superadmin');
+      }
+      prevUnreadSupportRef.current = totalUnread;
       setSupportConversations(list);
     });
     return () => unsub();
@@ -102,6 +150,7 @@ export default function SuperAdminDashboard() {
 
   // Seçili işletmenin mesajlarını dinle
   useEffect(() => {
+    setConfirmClearSupport(false);
     if (!selectedSupportConv?.id) {
       setSupportMessages([]);
       return;
@@ -139,6 +188,31 @@ export default function SuperAdminDashboard() {
       toast.error('Mesaj gönderilemedi.');
     } finally {
       setIsAdminSending(false);
+    }
+  };
+
+  const handleClearSupportMessages = async () => {
+    if (!selectedSupportConv?.id || isClearingSupport) return;
+    setIsClearingSupport(true);
+    try {
+      await clearConversationMessages(selectedSupportConv.id);
+      setSupportMessages([]);
+      setConfirmClearSupport(false);
+      toast.success('Destek sohbeti mesajları temizlendi.');
+    } catch {
+      toast.error('Mesajlar temizlenemedi.');
+    } finally {
+      setIsClearingSupport(false);
+    }
+  };
+
+  const handleDeleteSupportMessage = async (msgId: string) => {
+    if (!selectedSupportConv?.id) return;
+    try {
+      await deleteChatMessage(selectedSupportConv.id, msgId);
+      toast.success('Mesaj silindi.');
+    } catch {
+      toast.error('Mesaj silinemedi.');
     }
   };
 
@@ -476,6 +550,36 @@ export default function SuperAdminDashboard() {
           </div>
 
           <div className="super-header__actions">
+            <button
+              type="button"
+              onClick={handleToggleSupportSound}
+              title={
+                supportSoundEnabled
+                  ? 'Mesaj bildirim sesi açık (Kapatmak için tıklayın)'
+                  : 'Mesaj bildirim sesi kapalı (Açmak için tıklayın)'
+              }
+              aria-label={supportSoundEnabled ? 'Bildirim sesini kapat' : 'Bildirim sesini aç'}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '8px 12px',
+                borderRadius: 8,
+                background: supportSoundEnabled
+                  ? 'rgba(34, 197, 94, 0.14)'
+                  : 'rgba(255, 255, 255, 0.06)',
+                color: supportSoundEnabled ? '#4ade80' : '#94a3b8',
+                border: supportSoundEnabled
+                  ? '1px solid rgba(34, 197, 94, 0.3)'
+                  : '1px solid rgba(255, 255, 255, 0.12)',
+                cursor: 'pointer',
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            >
+              {supportSoundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+              <span>{supportSoundEnabled ? 'Ses Açık' : 'Ses Kapalı'}</span>
+            </button>
             <Link to="/panel" className="super-btn-goto-panel">
               <span>Aktif Dükkan Paneline Git</span>
               <ArrowRight size={14} />
@@ -955,10 +1059,35 @@ export default function SuperAdminDashboard() {
               {/* Sol: Destek Talebi Olan İşletmeler Listesi */}
               <div style={{ width: '320px', borderRight: '1px solid rgba(255, 255, 255, 0.08)', background: '#0a0e14', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ padding: '16px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'white', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Headphones size={18} color="#10b981" />
-                    <span>İşletme Destek Masası</span>
-                  </h3>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'white', display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <Headphones size={18} color="#10b981" />
+                      <span>İşletme Destek Masası</span>
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={handleToggleSupportSound}
+                      title={supportSoundEnabled ? 'Bildirim sesini kapat' : 'Bildirim sesini aç'}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: 30,
+                        height: 30,
+                        borderRadius: 7,
+                        background: supportSoundEnabled
+                          ? 'rgba(34, 197, 94, 0.14)'
+                          : 'rgba(255, 255, 255, 0.06)',
+                        color: supportSoundEnabled ? '#4ade80' : '#94a3b8',
+                        border: supportSoundEnabled
+                          ? '1px solid rgba(34, 197, 94, 0.3)'
+                          : '1px solid rgba(255, 255, 255, 0.12)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {supportSoundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                    </button>
+                  </div>
                   <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#94a3b8' }}>
                     İşletmelerden gelen resmi platform yardım ve soru talepleri
                   </p>
@@ -990,10 +1119,15 @@ export default function SuperAdminDashboard() {
                             {conv.tenantName?.charAt(0).toUpperCase() || 'F'}
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
                               <span style={{ fontSize: 13, fontWeight: 600, color: 'white', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                 {conv.tenantName}
                               </span>
+                              {conv.lastMessageAt && (
+                                <span style={{ fontSize: 10, color: '#64748b', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                                  {formatChatDateTime(conv.lastMessageAt)}
+                                </span>
+                              )}
                             </div>
                             <p style={{ margin: '3px 0 0 0', fontSize: 12, color: '#94a3b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                               {conv.lastMessage || 'Destek talebi'}
@@ -1015,7 +1149,7 @@ export default function SuperAdminDashboard() {
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: '#070a0e' }}>
                 {selectedSupportConv ? (
                   <>
-                    <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', background: '#0c1117', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', background: '#0c1117', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                       <div>
                         <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'white' }}>
                           {selectedSupportConv.tenantName}
@@ -1024,7 +1158,86 @@ export default function SuperAdminDashboard() {
                           Tenant ID: <code>{selectedSupportConv.tenantId}</code>
                         </span>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearSupport(true)}
+                        disabled={supportMessages.length === 0}
+                        title="Bu destek sohbetindeki tüm mesajları temizle"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '6px 12px',
+                          borderRadius: 8,
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: '#fca5a5',
+                          background: 'rgba(239, 68, 68, 0.12)',
+                          border: '1px solid rgba(239, 68, 68, 0.28)',
+                          cursor: supportMessages.length === 0 ? 'not-allowed' : 'pointer',
+                          opacity: supportMessages.length === 0 ? 0.45 : 1,
+                        }}
+                      >
+                        <Eraser size={14} />
+                        <span>Mesajları Temizle</span>
+                      </button>
                     </div>
+
+                    {confirmClearSupport && (
+                      <div
+                        style={{
+                          padding: '10px 20px',
+                          background: 'rgba(239, 68, 68, 0.08)',
+                          borderBottom: '1px solid rgba(239, 68, 68, 0.22)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 12,
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: '#f1f5f9' }}>
+                          <AlertTriangle size={15} color="#f87171" />
+                          Bu işletmeyle olan tüm destek mesajları kalıcı olarak temizlensin mi?
+                        </span>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmClearSupport(false)}
+                            disabled={isClearingSupport}
+                            style={{
+                              padding: '5px 12px',
+                              borderRadius: 6,
+                              border: 'none',
+                              background: 'rgba(255, 255, 255, 0.08)',
+                              color: '#cbd5e1',
+                              fontSize: 12,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Vazgeç
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleClearSupportMessages}
+                            disabled={isClearingSupport}
+                            style={{
+                              padding: '5px 12px',
+                              borderRadius: 6,
+                              border: 'none',
+                              background: '#dc2626',
+                              color: 'white',
+                              fontSize: 12,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {isClearingSupport ? 'Temizleniyor...' : 'Evet, Temizle'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     <div style={{ flex: 1, overflowY: 'auto', padding: '20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
                       {supportMessages.length === 0 ? (
@@ -1032,41 +1245,106 @@ export default function SuperAdminDashboard() {
                           Henüz bir mesaj bulunmuyor.
                         </div>
                       ) : (
-                        supportMessages.map((msg) => {
+                        supportMessages.map((msg, index) => {
                           const isSuperAdmin = msg.senderType === 'superadmin';
-                          const timeFormatted = msg.createdAt
-                            ? new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                            : '';
+                          const currentDateLabel = formatChatDate(msg.createdAt);
+                          const prevDateLabel = index > 0 ? formatChatDate(supportMessages[index - 1].createdAt) : '';
+                          const showDateDivider = currentDateLabel && currentDateLabel !== prevDateLabel;
+                          const dateTimeFormatted = formatChatDateTime(msg.createdAt);
                           return (
-                            <div
-                              key={msg.id}
-                              style={{
-                                alignSelf: isSuperAdmin ? 'flex-end' : 'flex-start',
-                                maxWidth: '75%',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: isSuperAdmin ? 'flex-end' : 'flex-start',
-                              }}
-                            >
+                            <Fragment key={msg.id}>
+                              {showDateDivider && (
+                                <div style={{ display: 'flex', justifyContent: 'center', margin: '4px 0' }}>
+                                  <span
+                                    style={{
+                                      background: 'rgba(255, 255, 255, 0.06)',
+                                      border: '1px solid rgba(255, 255, 255, 0.08)',
+                                      color: '#94a3b8',
+                                      fontSize: 11,
+                                      fontWeight: 600,
+                                      padding: '3px 12px',
+                                      borderRadius: 999,
+                                    }}
+                                  >
+                                    {currentDateLabel}
+                                  </span>
+                                </div>
+                              )}
                               <div
                                 style={{
-                                  padding: '10px 14px',
-                                  borderRadius: 12,
-                                  background: isSuperAdmin ? '#0071e3' : '#1e293b',
-                                  color: 'white',
-                                  fontSize: 13,
-                                  lineHeight: 1.45,
+                                  alignSelf: isSuperAdmin ? 'flex-end' : 'flex-start',
+                                  maxWidth: '75%',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: isSuperAdmin ? 'flex-end' : 'flex-start',
                                 }}
                               >
-                                {msg.text}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                  {isSuperAdmin && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteSupportMessage(msg.id)}
+                                      title="Mesajı Sil"
+                                      style={{
+                                        background: 'rgba(239, 68, 68, 0.12)',
+                                        border: '1px solid rgba(239, 68, 68, 0.2)',
+                                        color: '#f87171',
+                                        width: 24,
+                                        height: 24,
+                                        borderRadius: 6,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        cursor: 'pointer',
+                                        flexShrink: 0,
+                                      }}
+                                    >
+                                      <Trash2 size={12} />
+                                    </button>
+                                  )}
+                                  <div
+                                    style={{
+                                      padding: '10px 14px',
+                                      borderRadius: 12,
+                                      background: isSuperAdmin ? '#0071e3' : '#1e293b',
+                                      color: 'white',
+                                      fontSize: 13,
+                                      lineHeight: 1.45,
+                                    }}
+                                  >
+                                    {msg.text}
+                                  </div>
+                                  {!isSuperAdmin && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteSupportMessage(msg.id)}
+                                      title="Mesajı Sil"
+                                      style={{
+                                        background: 'rgba(239, 68, 68, 0.12)',
+                                        border: '1px solid rgba(239, 68, 68, 0.2)',
+                                        color: '#f87171',
+                                        width: 24,
+                                        height: 24,
+                                        borderRadius: 6,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        cursor: 'pointer',
+                                        flexShrink: 0,
+                                      }}
+                                    >
+                                      <Trash2 size={12} />
+                                    </button>
+                                  )}
+                                </div>
+                                <div style={{ fontSize: 10, color: '#64748b', marginTop: 3, display: 'flex', gap: 4 }}>
+                                  <span>{msg.senderName}</span>
+                                  <span>•</span>
+                                  <span>{dateTimeFormatted}</span>
+                                  {isSuperAdmin && <CheckCheck size={12} color="rgba(255,255,255,0.7)" />}
+                                </div>
                               </div>
-                              <div style={{ fontSize: 10, color: '#64748b', marginTop: 3, display: 'flex', gap: 4 }}>
-                                <span>{msg.senderName}</span>
-                                <span>•</span>
-                                <span>{timeFormatted}</span>
-                                {isSuperAdmin && <CheckCheck size={12} color="rgba(255,255,255,0.7)" />}
-                              </div>
-                            </div>
+                            </Fragment>
                           );
                         })
                       )}

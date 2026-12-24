@@ -169,6 +169,193 @@
   background: rgba(255, 255, 255, 0.25);
 }
 
+/* Chat Action Toolbar (Yeni Sohbet / Temizle / Sil) */
+.tp-chat-toolbar {
+  padding: 7px 12px;
+  background: #0c1322;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tp-chat-toolbar__right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tp-chat-toolbar__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.tp-chat-toolbar__btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.tp-chat-toolbar__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tp-chat-toolbar__btn--new {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(59, 130, 246, 0.25);
+}
+
+.tp-chat-toolbar__btn--new:hover:not(:disabled) {
+  background: rgba(59, 130, 246, 0.22);
+  color: #ffffff;
+}
+
+.tp-chat-toolbar__btn--danger {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.22);
+}
+
+.tp-chat-toolbar__btn--danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.22);
+  color: #ffffff;
+}
+
+/* Inline Confirmation Bar */
+.tp-chat-confirm-bar {
+  padding: 10px 12px;
+  background: rgba(15, 23, 42, 0.96);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+  animation: fadeIn 0.15s ease;
+}
+
+.tp-chat-confirm-bar__text {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #e2e8f0;
+  line-height: 1.35;
+}
+
+.tp-chat-confirm-bar__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.tp-chat-confirm-btn {
+  padding: 5px 11px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.15s ease;
+}
+
+.tp-chat-confirm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tp-chat-confirm-btn--cancel {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+}
+
+.tp-chat-confirm-btn--cancel:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.tp-chat-confirm-btn--primary {
+  background: var(--chat-primary, #0071e3);
+  color: #ffffff;
+}
+
+.tp-chat-confirm-btn--danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+/* Date Divider Pill */
+.tp-chat-date-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px 0;
+}
+
+.tp-chat-date-divider span {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+/* Single Message Delete Wrapper */
+.tp-chat-msg-bubble-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.tp-chat-msg-delete-btn {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  color: #f87171;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+  flex-shrink: 0;
+}
+
+.tp-chat-msg-row:hover .tp-chat-msg-delete-btn,
+.tp-chat-msg-delete-btn:focus-visible {
+  opacity: 1;
+}
+
+.tp-chat-msg-delete-btn:hover {
+  background: rgba(239, 68, 68, 0.28);
+  color: #ffffff;
+}
+
+@media (hover: none) {
+  .tp-chat-msg-delete-btn {
+    opacity: 0.65;
+  }
+}
+
 /* Chat Body */
 .tp-chat-body {
   flex: 1;

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   MessageSquare,
@@ -13,6 +13,11 @@ import {
   Sparkles,
   Building2,
   ArrowLeft,
+  Trash2,
+  Eraser,
+  AlertTriangle,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useTenantStore } from '../../../store/tenantStore';
 import { useAuthStore } from '../../../store/authStore';
@@ -23,9 +28,22 @@ import {
   sendChatMessage,
   markConversationAsRead,
   getOrCreateTenantAdminSupportConversation,
+  deleteChatMessage,
+  clearConversationMessages,
+  deleteConversation,
+  formatChatDate,
+  formatChatDateTime,
 } from '../../../services/chatService';
+import {
+  isChatSoundEnabled,
+  setChatSoundEnabled,
+  subscribeChatSoundPreference,
+  playChimeSound,
+} from '../../../utils/soundNotification';
 import toast from 'react-hot-toast';
 import './MessagesPage.css';
+
+type AdminChatAction = 'clear' | 'delete' | null;
 
 export default function MessagesPage() {
   const { currentTenant, tenants, setCurrentTenant } = useTenantStore();
@@ -41,6 +59,29 @@ export default function MessagesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   // Mobil & Tablet görünüm durumu: 'list' (sohbet listesi) veya 'chat' (aktif mesajlaşma penceresi)
   const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
+  const [pendingAction, setPendingAction] = useState<AdminChatAction>(null);
+  const [isActionLoading, setIsActionLoading] = useState(false);
+  const [chatSoundEnabled, setChatSoundEnabledState] = useState(() =>
+    isChatSoundEnabled('tenant')
+  );
+
+  useEffect(() => {
+    return subscribeChatSoundPreference('tenant', (enabled) => {
+      setChatSoundEnabledState(enabled);
+    });
+  }, []);
+
+  const handleToggleChatSound = () => {
+    const next = !chatSoundEnabled;
+    setChatSoundEnabled('tenant', next);
+    setChatSoundEnabledState(next);
+    if (next) {
+      playChimeSound();
+      toast.success('Mesaj bildirim sesi açıldı.');
+    } else {
+      toast('Mesaj bildirim sesi kapatıldı.', { icon: '🔇' });
+    }
+  };
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -87,8 +128,12 @@ export default function MessagesPage() {
     });
   }, [customerConversations, searchQuery]);
 
-  // Masaüstünde ilk müşteriyi otomatik seç
+  // Masaüstünde ilk müşteriyi otomatik seç (veya seçili silindiyse sıradakine geç)
   useEffect(() => {
+    if (selectedCustomerId && !customerConversations.some((c) => c.id === selectedCustomerId)) {
+      setSelectedCustomerId(customerConversations[0]?.id || null);
+      return;
+    }
     if (!selectedCustomerId && customerConversations.length > 0 && window.innerWidth >= 992) {
       setSelectedCustomerId(customerConversations[0].id);
     }
@@ -121,6 +166,11 @@ export default function MessagesPage() {
     }
     return customerConversations[0] || null;
   }, [activeTab, supportConv, currentTenant.id, currentTenant.brandName, currentTenant.name, selectedCustomerId, customerConversations]);
+
+  // Konuşma veya sekme değişince onay çubuğunu kapat
+  useEffect(() => {
+    setPendingAction(null);
+  }, [activeConversation?.id, activeTab]);
 
   // 4. Aktif konuşmanın mesajlarını canlı dinle
   useEffect(() => {
@@ -172,6 +222,46 @@ export default function MessagesPage() {
     }
   };
 
+  // Tek mesaj sil
+  const handleDeleteSingleMessage = async (msgId: string) => {
+    if (!activeConversation?.id) return;
+    try {
+      await deleteChatMessage(activeConversation.id, msgId);
+      toast.success('Mesaj silindi.');
+    } catch {
+      toast.error('Mesaj silinemedi.');
+    }
+  };
+
+  // Mesajları temizle veya sohbeti sil
+  const handleConfirmAction = async () => {
+    if (!pendingAction || !activeConversation?.id || isActionLoading) return;
+    setIsActionLoading(true);
+
+    try {
+      if (pendingAction === 'clear') {
+        await clearConversationMessages(activeConversation.id);
+        setMessages([]);
+        toast.success('Sohbet mesajları temizlendi.');
+      } else if (pendingAction === 'delete' && activeConversation.type === 'customer_tenant') {
+        const deletedId = activeConversation.id;
+        await deleteConversation(deletedId);
+        setMessages([]);
+        setSelectedCustomerId((prev) => (prev === deletedId ? null : prev));
+        if (window.innerWidth < 992) {
+          setMobileView('list');
+        }
+        toast.success('Sohbet kalıcı olarak silindi.');
+      }
+    } catch (err) {
+      console.error('Admin chat action error:', err);
+      toast.error('İşlem gerçekleştirilemedi.');
+    } finally {
+      setIsActionLoading(false);
+      setPendingAction(null);
+    }
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -203,6 +293,36 @@ export default function MessagesPage() {
               <MessageSquare size={18} color="var(--accent-primary, #3b82f6)" />
               <span>Canlı Mesajlar</span>
             </h2>
+            <button
+              type="button"
+              onClick={handleToggleChatSound}
+              title={
+                chatSoundEnabled
+                  ? 'Bildirim sesi açık (Kapat)'
+                  : 'Bildirim sesi kapalı (Aç)'
+              }
+              aria-label={chatSoundEnabled ? 'Bildirim sesini kapat' : 'Bildirim sesini aç'}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '5px 9px',
+                borderRadius: 8,
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: 'pointer',
+                background: chatSoundEnabled
+                  ? 'rgba(34, 197, 94, 0.14)'
+                  : 'rgba(255, 255, 255, 0.06)',
+                color: chatSoundEnabled ? '#4ade80' : '#94a3b8',
+                border: chatSoundEnabled
+                  ? '1px solid rgba(34, 197, 94, 0.3)'
+                  : '1px solid rgba(255, 255, 255, 0.1)',
+              }}
+            >
+              {chatSoundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+              <span>{chatSoundEnabled ? 'Ses Açık' : 'Ses Kapalı'}</span>
+            </button>
           </div>
 
           {/* Aktif İşletme Göstergesi & Hızlı Seçici */}
@@ -297,9 +417,7 @@ export default function MessagesPage() {
             ) : (
               filteredCustomers.map((conv) => {
                 const isSelected = activeConversation?.id === conv.id;
-                const timeStr = conv.lastMessageAt
-                  ? new Date(conv.lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                  : '';
+                const dateTimeStr = formatChatDateTime(conv.lastMessageAt || conv.createdAt);
 
                 return (
                   <div
@@ -318,7 +436,7 @@ export default function MessagesPage() {
                         <span className="tp-conv-item__name">
                           {conv.customer?.name || 'Ziyaretçi'}
                         </span>
-                        <span className="tp-conv-item__time">{timeStr}</span>
+                        <span className="tp-conv-item__time">{dateTimeStr}</span>
                       </div>
                       <div className="tp-conv-item__bottom">
                         <p className="tp-conv-item__preview">
@@ -349,6 +467,11 @@ export default function MessagesPage() {
                   <span className="tp-conv-item__name" style={{ color: '#10b981' }}>
                     TeknikPro Yönetim Masası
                   </span>
+                  {supportConv?.lastMessageAt && (
+                    <span className="tp-conv-item__time">
+                      {formatChatDateTime(supportConv.lastMessageAt)}
+                    </span>
+                  )}
                 </div>
                 <div className="tp-conv-item__bottom">
                   <p className="tp-conv-item__preview">
@@ -426,6 +549,29 @@ export default function MessagesPage() {
 
               {/* Action Buttons */}
               <div className="tp-chat-header-bar__actions">
+                <button
+                  type="button"
+                  className="tp-chat-action-btn"
+                  onClick={() => setPendingAction('clear')}
+                  disabled={messages.length === 0}
+                  title="Bu sohbetteki tüm mesajları temizle"
+                >
+                  <Eraser size={15} />
+                  <span className="tp-chat-btn-text">Temizle</span>
+                </button>
+
+                {activeTab === 'customers' && (
+                  <button
+                    type="button"
+                    className="tp-chat-action-btn tp-chat-action-btn--danger"
+                    onClick={() => setPendingAction('delete')}
+                    title="Bu sohbeti kalıcı olarak sil"
+                  >
+                    <Trash2 size={15} />
+                    <span className="tp-chat-btn-text">Sohbeti Sil</span>
+                  </button>
+                )}
+
                 {activeTab === 'customers' && (
                   <Link
                     to={`/panel/servisler/yeni?musteri=${encodeURIComponent(
@@ -452,6 +598,42 @@ export default function MessagesPage() {
               </div>
             </div>
 
+            {/* Onay Çubuğu (Mesajları Temizle / Sohbeti Sil) */}
+            {pendingAction && (
+              <div className="tp-chat-confirm-banner">
+                <div className="tp-chat-confirm-banner__text">
+                  <AlertTriangle size={15} color="#f87171" />
+                  <span>
+                    {pendingAction === 'clear'
+                      ? 'Bu sohbetteki tüm mesajlar kalıcı olarak temizlensin mi?'
+                      : `"${activeConversation.customer?.name || 'Ziyaretçi'}" sohbeti ve tüm mesajları kalıcı olarak silinsin mi?`}
+                  </span>
+                </div>
+                <div className="tp-chat-confirm-banner__actions">
+                  <button
+                    type="button"
+                    className="tp-chat-confirm-banner__btn tp-chat-confirm-banner__btn--cancel"
+                    onClick={() => setPendingAction(null)}
+                    disabled={isActionLoading}
+                  >
+                    Vazgeç
+                  </button>
+                  <button
+                    type="button"
+                    className="tp-chat-confirm-banner__btn tp-chat-confirm-banner__btn--danger"
+                    onClick={handleConfirmAction}
+                    disabled={isActionLoading}
+                  >
+                    {isActionLoading
+                      ? 'İşleniyor...'
+                      : pendingAction === 'clear'
+                      ? 'Mesajları Temizle'
+                      : 'Sohbeti Sil'}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Mesaj Akışı */}
             <div className="tp-chat-stream">
               {messages.length === 0 ? (
@@ -465,25 +647,56 @@ export default function MessagesPage() {
                   </p>
                 </div>
               ) : (
-                messages.map((msg) => {
+                messages.map((msg, index) => {
                   const isMe = msg.senderType === 'tenant';
-                  const timeFormatted = msg.createdAt
-                    ? new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                    : '';
+                  const currentDateLabel = formatChatDate(msg.createdAt);
+                  const prevDateLabel = index > 0 ? formatChatDate(messages[index - 1].createdAt) : '';
+                  const showDateDivider = currentDateLabel && currentDateLabel !== prevDateLabel;
+                  const dateTimeFormatted = formatChatDateTime(msg.createdAt);
 
                   return (
-                    <div
-                      key={msg.id}
-                      className={`tp-chat-row ${isMe ? 'tp-chat-row--me' : 'tp-chat-row--other'}`}
-                    >
-                      <div className="tp-chat-bubble">{msg.text}</div>
-                      <div className="tp-chat-meta">
-                        <span>{msg.senderName}</span>
-                        <span>•</span>
-                        <span>{timeFormatted}</span>
-                        {isMe && <CheckCheck size={12} color="rgba(255,255,255,0.7)" />}
+                    <React.Fragment key={msg.id}>
+                      {showDateDivider && (
+                        <div className="tp-chat-stream-date-divider">
+                          <span>{currentDateLabel}</span>
+                        </div>
+                      )}
+                      <div
+                        className={`tp-chat-row ${isMe ? 'tp-chat-row--me' : 'tp-chat-row--other'}`}
+                      >
+                        <div className="tp-chat-bubble-wrap">
+                          {isMe && (
+                            <button
+                              type="button"
+                              className="tp-chat-msg-del-btn"
+                              onClick={() => handleDeleteSingleMessage(msg.id)}
+                              title="Mesajı Sil"
+                              aria-label="Mesajı Sil"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
+                          <div className="tp-chat-bubble">{msg.text}</div>
+                          {!isMe && (
+                            <button
+                              type="button"
+                              className="tp-chat-msg-del-btn"
+                              onClick={() => handleDeleteSingleMessage(msg.id)}
+                              title="Mesajı Sil"
+                              aria-label="Mesajı Sil"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
+                        </div>
+                        <div className="tp-chat-meta">
+                          <span>{msg.senderName}</span>
+                          <span>•</span>
+                          <span>{dateTimeFormatted}</span>
+                          {isMe && <CheckCheck size={12} color="rgba(255,255,255,0.7)" />}
+                        </div>
                       </div>
-                    </div>
+                    </React.Fragment>
                   );
                 })
               )}

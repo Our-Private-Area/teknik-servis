@@ -374,8 +374,13 @@
   flex-shrink: 0;
 }
 
-.tp-chat-action-btn:hover {
+.tp-chat-action-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.12);
+}
+
+.tp-chat-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .tp-chat-action-btn--primary {
@@ -385,6 +390,78 @@
 
 .tp-chat-action-btn--primary:hover {
   filter: brightness(1.1);
+}
+
+.tp-chat-action-btn--danger {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+.tp-chat-action-btn--danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.26);
+  color: #ffffff;
+}
+
+/* Inline Confirmation Banner */
+.tp-chat-confirm-banner {
+  padding: 10px 18px;
+  background: rgba(239, 68, 68, 0.08);
+  border-bottom: 1px solid rgba(239, 68, 68, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  animation: fadeIn 0.15s ease;
+}
+
+.tp-chat-confirm-banner__text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #f1f5f9;
+}
+
+.tp-chat-confirm-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tp-chat-confirm-banner__btn {
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.tp-chat-confirm-banner__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tp-chat-confirm-banner__btn--cancel {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+}
+
+.tp-chat-confirm-banner__btn--cancel:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.tp-chat-confirm-banner__btn--danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.tp-chat-confirm-banner__btn--danger:hover:not(:disabled) {
+  background: #b91c1c;
 }
 
 /* =============================================
@@ -454,6 +531,65 @@
   display: flex;
   align-items: center;
   gap: 5px;
+}
+
+/* Date Divider Pill in Stream */
+.tp-chat-stream-date-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 6px 0;
+}
+
+.tp-chat-stream-date-divider span {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-primary, rgba(255, 255, 255, 0.08));
+  color: var(--text-secondary, #94a3b8);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 12px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+/* Single Message Delete Button */
+.tp-chat-bubble-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.tp-chat-msg-del-btn {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  color: #f87171;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+  flex-shrink: 0;
+}
+
+.tp-chat-row:hover .tp-chat-msg-del-btn,
+.tp-chat-msg-del-btn:focus-visible {
+  opacity: 1;
+}
+
+.tp-chat-msg-del-btn:hover {
+  background: rgba(239, 68, 68, 0.26);
+  color: #ffffff;
+}
+
+@media (hover: none) {
+  .tp-chat-msg-del-btn {
+    opacity: 0.65;
+  }
 }
 
 /* =============================================
