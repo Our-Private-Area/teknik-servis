@@ -5,6 +5,12 @@
 
 /* --- Page Shell --- */
 .tracking-page {
+  --tr-primary: #0071e3;
+  --tr-secondary: #5ac8fa;
+  --tr-primary-soft: color-mix(in srgb, var(--tr-primary) 10%, transparent);
+  --tr-primary-ring: color-mix(in srgb, var(--tr-primary) 18%, transparent);
+  --tr-primary-shadow: color-mix(in srgb, var(--tr-primary) 28%, transparent);
+
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -13,6 +19,7 @@
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 /* --- Container --- */
@@ -55,12 +62,14 @@
 .tracking-brand__logo {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
-  background: #1d1d1f;
+  border-radius: 9px;
+  background: var(--tr-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .tracking-brand__logo svg {
@@ -95,18 +104,18 @@
   align-items: center;
   font-size: 12px;
   font-weight: 500;
-  color: #ffffff;
-  background: #0071e3;
+  color: #ffffff !important;
+  background: var(--tr-primary);
   padding: 6px 14px;
   border-radius: 980px;
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition: filter 0.2s ease, box-shadow 0.2s ease;
 }
 
 .tracking-header__booking-btn:hover {
-  background: #0077ed;
-  box-shadow: 0 2px 8px rgba(0, 113, 227, 0.25);
-  color: #ffffff;
+  filter: brightness(1.08);
+  box-shadow: 0 2px 10px var(--tr-primary-shadow);
+  color: #ffffff !important;
 }
 
 .tracking-header__contact {
@@ -131,18 +140,18 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #0066cc;
+  color: var(--tr-primary);
   padding: 6px 12px;
   border-radius: 980px;
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 500;
   text-decoration: none;
   transition: background 0.2s ease;
 }
 
 .tracking-header__login-btn:hover {
-  background: rgba(0, 102, 204, 0.06);
-  color: #0066cc;
+  background: var(--tr-primary-soft);
+  color: var(--tr-primary);
 }
 
 /* =============================================
@@ -151,7 +160,9 @@
 .tracking-hero {
   padding: 72px 0 48px;
   text-align: center;
-  background: #f5f5f7;
+  background:
+    radial-gradient(900px 360px at 50% -15%, var(--tr-primary-soft), transparent 70%),
+    #f5f5f7;
 }
 
 .tracking-hero__inner {
@@ -173,7 +184,7 @@
 }
 
 .tracking-hero__badge svg {
-  color: #34c759;
+  color: var(--tr-primary);
   width: 14px;
   height: 14px;
 }
@@ -188,7 +199,7 @@
 }
 
 .tracking-hero__highlight {
-  background: linear-gradient(90deg, #0066cc, #5ac8fa);
+  background: linear-gradient(90deg, var(--tr-primary), var(--tr-secondary));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -225,8 +236,8 @@
 }
 
 .tracking-search:focus-within {
-  border-color: #0066cc;
-  box-shadow: 0 0 0 4px rgba(0, 102, 204, 0.12), 0 8px 24px rgba(0, 0, 0, 0.06);
+  border-color: var(--tr-primary);
+  box-shadow: 0 0 0 4px var(--tr-primary-ring), 0 8px 24px rgba(0, 0, 0, 0.06);
 }
 
 .tracking-search__input-wrapper {
@@ -260,7 +271,7 @@
 }
 
 .tracking-search__submit {
-  background: #0066cc;
+  background: var(--tr-primary);
   color: white;
   border: none;
   padding: 10px 24px;
@@ -268,13 +279,13 @@
   font-size: 15px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: filter 0.2s ease, opacity 0.2s ease;
   white-space: nowrap;
   letter-spacing: -0.01em;
 }
 
 .tracking-search__submit:hover:not(:disabled) {
-  background: #004999;
+  filter: brightness(1.08);
 }
 
 .tracking-search__submit:disabled {
@@ -320,8 +331,8 @@
 }
 
 .tracking-demo-chip:hover {
-  background: #e8e8ed;
-  border-color: rgba(0, 0, 0, 0.12);
+  background: var(--tr-primary-soft);
+  border-color: var(--tr-primary);
 }
 
 .tracking-demo-chip__no {
@@ -384,7 +395,8 @@
 }
 
 .tracking-empty-card__help a {
-  color: #0066cc;
+  color: var(--tr-primary);
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -431,16 +443,16 @@
   border: none;
   font-size: 13px;
   font-weight: 500;
-  color: #0066cc;
+  color: var(--tr-primary);
   cursor: pointer;
   padding: 4px 10px;
   border-radius: 999px;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, filter 0.15s ease;
 }
 
 .tracking-section-header__toggle:hover {
-  background-color: rgba(0, 102, 204, 0.08);
-  color: #004499;
+  background-color: var(--tr-primary-soft);
+  color: var(--tr-primary);
 }
 
 /* =============================================
@@ -704,7 +716,7 @@
 }
 
 .tracking-step--active:not(:last-child)::after {
-  background: linear-gradient(90deg, #0066cc, #e5e5ea);
+  background: linear-gradient(90deg, var(--tr-primary), #e5e5ea);
 }
 
 .tracking-step__node {
@@ -732,9 +744,9 @@
 }
 
 .tracking-step--active .tracking-step__node {
-  background: #0066cc;
+  background: var(--tr-primary);
   color: white;
-  box-shadow: 0 0 0 6px rgba(0, 102, 204, 0.12);
+  box-shadow: 0 0 0 6px var(--tr-primary-ring);
 }
 
 .tracking-step--pending .tracking-step__node {
@@ -759,7 +771,7 @@
 }
 
 .tracking-step--active .tracking-step__title {
-  color: #0066cc;
+  color: var(--tr-primary);
   font-weight: 600;
 }
 
@@ -842,8 +854,8 @@
 }
 
 .tracking-desc-box--diagnosis {
-  border-left: 3px solid #0066cc;
-  background: rgba(0, 102, 204, 0.04);
+  border-left: 3px solid var(--tr-primary);
+  background: var(--tr-primary-soft);
 }
 
 .tracking-desc-box--work {
@@ -897,7 +909,7 @@
   height: 10px;
   border-radius: 50%;
   background: #ffffff;
-  border: 2px solid #0066cc;
+  border: 2px solid var(--tr-primary);
 }
 
 .tracking-history-item__top {
@@ -1221,4 +1233,203 @@
     box-shadow: none;
     border: 1px solid #e5e5ea;
   }
+}
+
+
+/* =============================================
+   Koyu Mod (tracking-page--dark)
+   ============================================= */
+.tracking-theme-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.7);
+  color: #1d1d1f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.tracking-theme-btn:hover {
+  border-color: rgba(0, 0, 0, 0.22);
+}
+
+.tracking-page--dark {
+  background-color: #000000;
+  color: #f5f5f7;
+}
+
+.tracking-page--dark .tracking-header {
+  background: rgba(0, 0, 0, 0.74);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+.tracking-page--dark .tracking-theme-btn {
+  background: #161618;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+}
+
+.tracking-page--dark .tracking-theme-btn:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.tracking-page--dark .tracking-brand,
+.tracking-page--dark .tracking-header__contact,
+.tracking-page--dark .tracking-hero__title,
+.tracking-page--dark .tracking-hero__desc strong,
+.tracking-page--dark .tracking-empty-card h3,
+.tracking-page--dark .tracking-card__title,
+.tracking-page--dark .tracking-record-id__val,
+.tracking-page--dark .tracking-step--completed .tracking-step__title,
+.tracking-page--dark .tracking-info-value,
+.tracking-page--dark .tracking-desc-box__text,
+.tracking-page--dark .tracking-pricing__row--total,
+.tracking-page--dark .tracking-footer__links a:hover {
+  color: #f5f5f7;
+}
+
+.tracking-page--dark .tracking-header__contact:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f5f7;
+}
+
+.tracking-page--dark .tracking-header__login-btn,
+.tracking-page--dark .tracking-section-header__toggle,
+.tracking-page--dark .tracking-empty-card__help a,
+.tracking-page--dark .tracking-step--active .tracking-step__title {
+  color: var(--tr-primary);
+}
+
+.tracking-page--dark .tracking-hero {
+  background:
+    radial-gradient(900px 360px at 50% -15%, var(--tr-primary-soft), transparent 70%),
+    #000000;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.tracking-page--dark .tracking-footer {
+  background: #000000;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.tracking-page--dark .tracking-search {
+  background: #161618;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.tracking-page--dark .tracking-search__input {
+  color: #f5f5f7;
+}
+
+.tracking-page--dark .tracking-search__input::placeholder {
+  color: #86868b;
+}
+
+.tracking-page--dark .tracking-demo-chip {
+  background: #161618;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f5f5f7;
+}
+
+.tracking-page--dark .tracking-demo-chip:hover {
+  background: var(--tr-primary-soft);
+  border-color: var(--tr-primary);
+}
+
+.tracking-page--dark .tracking-card,
+.tracking-page--dark .tracking-card--primary,
+.tracking-page--dark .tracking-empty-card {
+  background: #141417;
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.tracking-page--dark .tracking-card--collapsed:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.tracking-page--dark .tracking-card__header,
+.tracking-page--dark .tracking-card:not(.tracking-card--collapsed) .tracking-card__header,
+.tracking-page--dark .tracking-status-bar,
+.tracking-page--dark .tracking-info-row,
+.tracking-page--dark .tracking-empty-card__help {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.tracking-page--dark .tracking-pricing__divider {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tracking-page--dark .tracking-card__header-preview {
+  background: rgba(255, 255, 255, 0.08);
+  color: #a1a1a6;
+}
+
+.tracking-page--dark .tracking-card__header-preview--accent {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.18);
+}
+
+.tracking-page--dark .tracking-step:not(:last-child)::after {
+  background: #2c2c30;
+}
+
+.tracking-page--dark .tracking-step--completed:not(:last-child)::after {
+  background: #30d158;
+}
+
+.tracking-page--dark .tracking-step--active:not(:last-child)::after {
+  background: linear-gradient(90deg, var(--tr-primary), #2c2c30);
+}
+
+.tracking-page--dark .tracking-step--pending .tracking-step__node {
+  background: #242428;
+  color: #86868b;
+}
+
+.tracking-page--dark .tracking-desc-box {
+  background: #1c1c21;
+}
+
+.tracking-page--dark .tracking-desc-box--diagnosis {
+  background: var(--tr-primary-soft);
+  border-left-color: var(--tr-primary);
+}
+
+.tracking-page--dark .tracking-desc-box--work {
+  background: rgba(48, 209, 88, 0.1);
+  border-left-color: #30d158;
+}
+
+.tracking-page--dark .tracking-history-list {
+  border-left-color: #2c2c30;
+}
+
+.tracking-page--dark .tracking-history-item__point {
+  background: #141417;
+  border-color: var(--tr-primary);
+}
+
+.tracking-page--dark .tracking-warranty-badge {
+  background: rgba(48, 209, 88, 0.12);
+  color: #30d158;
+}
+
+.tracking-page--dark .tracking-warranty-badge strong {
+  color: #30d158;
+}
+
+.tracking-page--dark .tracking-action-btn--print {
+  background: #161618;
+  color: #f5f5f7;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.tracking-page--dark .tracking-action-btn--print:hover {
+  background: #222226;
 }

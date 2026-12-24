@@ -23,6 +23,8 @@ import {
   Plus,
   Camera,
   X,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useTenantStore } from '../../../store/tenantStore';
 import { TenantMediaItem } from '../../../types';
@@ -92,6 +94,9 @@ export default function WebsiteSettings() {
   const [applyToAdminPanel, setApplyToAdminPanel] = useState(
     currentTenant.theme?.adminThemeMode === 'website_colors'
   );
+  const [publicColorScheme, setPublicColorScheme] = useState<'light' | 'dark'>(
+    currentTenant.theme?.publicColorScheme || 'light'
+  );
   const [logoUrl, setLogoUrl] = useState(currentTenant.logoUrl || '');
   const [coverImageUrl, setCoverImageUrl] = useState(currentTenant.coverImageUrl || '');
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
@@ -159,6 +164,7 @@ export default function WebsiteSettings() {
     setSecondaryColor(currentTenant.theme?.secondaryColor || '#06b6d4');
     setAccentColor(currentTenant.theme?.accentColor || '#f59e0b');
     setApplyToAdminPanel(currentTenant.theme?.adminThemeMode === 'website_colors');
+    setPublicColorScheme(currentTenant.theme?.publicColorScheme || 'light');
     setLogoUrl(currentTenant.logoUrl || '');
     setCoverImageUrl(currentTenant.coverImageUrl || '');
     setBrandName(currentTenant.brandName || currentTenant.name || '');
@@ -375,6 +381,8 @@ export default function WebsiteSettings() {
           accentColor,
           gradientFrom: primaryColor,
           gradientTo: secondaryColor,
+          darkMode: publicColorScheme === 'dark',
+          publicColorScheme,
           adminThemeMode: applyToAdminPanel
             ? 'website_colors'
             : currentTenant.theme?.adminThemeMode === 'website_colors'
@@ -600,6 +608,75 @@ export default function WebsiteSettings() {
                 </div>
               </div>
 
+              {/* Web Sayfası Zemin Modu (Aydınlık vs Koyu) */}
+              <div
+                style={{
+                  gridColumn: '1 / -1',
+                  padding: '14px 16px',
+                  borderRadius: 10,
+                  background: 'rgba(255, 255, 255, 0.03)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'white', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    {publicColorScheme === 'light' ? <Sun size={15} color="#fbbf24" /> : <Moon size={15} color="#93c5fd" />}
+                    <span>Halka Açık Web Sayfası Görünüm Modu</span>
+                  </div>
+                  <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>
+                    Ferah ve göz yormayan aydınlık görünüm varsayılandır; dilerseniz koyu moda geçebilirsiniz.
+                  </div>
+                </div>
+
+                <div style={{ display: 'inline-flex', padding: 3, borderRadius: 999, background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(255,255,255,0.08)', gap: 4 }}>
+                  <button
+                    type="button"
+                    onClick={() => setPublicColorScheme('light')}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '6px 14px',
+                      borderRadius: 999,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      border: 'none',
+                      background: publicColorScheme === 'light' ? '#ffffff' : 'transparent',
+                      color: publicColorScheme === 'light' ? '#1d1d1f' : '#94a3b8',
+                    }}
+                  >
+                    <Sun size={13} />
+                    Aydınlık Mod
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPublicColorScheme('dark')}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '6px 14px',
+                      borderRadius: 999,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      border: 'none',
+                      background: publicColorScheme === 'dark' ? '#1e293b' : 'transparent',
+                      color: publicColorScheme === 'dark' ? '#f8fafc' : '#94a3b8',
+                    }}
+                  >
+                    <Moon size={13} />
+                    Koyu Mod
+                  </button>
+                </div>
+              </div>
+
               {/* Yönetim Paneline Uygula Seçeneği */}
               <div
                 style={{
@@ -762,25 +839,28 @@ export default function WebsiteSettings() {
               <label style={{ fontSize: 12, fontWeight: 700, color: '#38bdf8', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                 Anlık Canlı Önizleme
               </label>
-              <div className="ws-preview-box">
-                <div className="ws-preview-orb" style={{ background: primaryColor, top: -50, left: 40 }} />
-                <div className="ws-preview-orb" style={{ background: secondaryColor, bottom: -50, right: 40 }} />
-
+              <div
+                className="ws-preview-box"
+                style={{
+                  background: publicColorScheme === 'light' ? '#ffffff' : '#0a0a0c',
+                  border: publicColorScheme === 'light' ? '1px solid rgba(0,0,0,0.08)' : '1px solid rgba(255,255,255,0.12)',
+                  boxShadow: publicColorScheme === 'light' ? '0 12px 32px rgba(0,0,0,0.08)' : undefined,
+                }}
+              >
                 <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                     <div
                       style={{
-                        width: 48,
-                        height: 48,
+                        width: 44,
+                        height: 44,
                         borderRadius: 12,
-                        background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`,
+                        background: primaryColor,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         color: 'white',
-                        fontWeight: 800,
-                        fontSize: 20,
-                        boxShadow: `0 4px 16px ${primaryColor}60`,
+                        fontWeight: 600,
+                        fontSize: 18,
                         overflow: 'hidden',
                       }}
                     >
@@ -791,11 +871,18 @@ export default function WebsiteSettings() {
                       )}
                     </div>
                     <div>
-                      <div style={{ fontWeight: 800, fontSize: 18, color: 'white' }}>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          fontSize: 18,
+                          letterSpacing: '-0.02em',
+                          color: publicColorScheme === 'light' ? '#1d1d1f' : '#f5f5f7',
+                        }}
+                      >
                         {brandName || 'İşletme Adınız'}
                       </div>
-                      <div style={{ fontSize: 12, color: primaryColor, fontWeight: 600 }}>
-                        {shortDescription || 'Güvenilir & Profesyonel Teknik Servis'}
+                      <div style={{ fontSize: 13, color: primaryColor, fontWeight: 600 }}>
+                        {shortDescription || 'Profesyonel teknik servis'}
                       </div>
                     </div>
                   </div>
@@ -804,28 +891,27 @@ export default function WebsiteSettings() {
                     <div
                       style={{
                         padding: '10px 20px',
-                        borderRadius: 10,
-                        background: `linear-gradient(135deg, ${primaryColor}, ${accentColor})`,
+                        borderRadius: 999,
+                        background: primaryColor,
                         color: 'white',
                         fontSize: 13,
-                        fontWeight: 700,
-                        boxShadow: `0 4px 14px ${primaryColor}40`,
+                        fontWeight: 500,
                       }}
                     >
-                      Online Randevu Al
+                      Online randevu al
                     </div>
                     <div
                       style={{
-                        padding: '10px 16px',
-                        borderRadius: 10,
-                        background: 'rgba(255, 255, 255, 0.08)',
-                        color: '#e2e8f0',
-                        border: `1px solid ${secondaryColor}60`,
+                        padding: '10px 18px',
+                        borderRadius: 999,
+                        background: 'transparent',
+                        color: publicColorScheme === 'light' ? '#1d1d1f' : '#f5f5f7',
+                        border: publicColorScheme === 'light' ? '1px solid rgba(0,0,0,0.14)' : '1px solid rgba(255,255,255,0.2)',
                         fontSize: 13,
-                        fontWeight: 600,
+                        fontWeight: 500,
                       }}
                     >
-                      Servis Sorgula
+                      Servis sorgula
                     </div>
                   </div>
                 </div>

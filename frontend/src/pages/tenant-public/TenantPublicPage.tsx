@@ -1,34 +1,34 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Zap,
-  Search,
-  CalendarPlus,
-  Wrench,
-  ShieldCheck,
-  Clock,
-  Truck,
-  Phone,
-  MapPin,
-  Mail,
-  ChevronRight,
   ArrowLeft,
-  MessageCircle,
-  Smartphone,
-  ExternalLink,
-  Navigation,
-  Image as ImageIcon,
-  ZoomIn,
-  X,
+  ArrowRight,
+  ArrowUpRight,
+  CalendarPlus,
   ChevronLeft,
+  ChevronRight,
+  Clock,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Navigation,
+  Phone,
+  Search,
+  ShieldCheck,
+  Truck,
+  X,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useTenantStore } from '../../store/tenantStore';
 import { Tenant } from '../../types';
 import ChatWidget from '../../components/chat/ChatWidget';
+import { useReveal } from '../../hooks/useReveal';
+import { usePublicTheme } from '../../hooks/usePublicTheme';
 import './TenantPublicPage.css';
 
 const InstagramIcon = ({ size = 16 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
     <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
     <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
@@ -36,19 +36,35 @@ const InstagramIcon = ({ size = 16 }: { size?: number }) => (
 );
 
 const FacebookIcon = ({ size = 16 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
   </svg>
 );
 
+const steps = [
+  { title: 'Randevu oluşturun', desc: 'Cihazınızı ve arızayı online formdan birkaç adımda bildirin.' },
+  { title: 'Cihazı teslim edin', desc: 'Randevu saatinizde gelin ya da kargo ile gönderin.' },
+  { title: 'Onarımı takip edin', desc: 'Her aşamada bilgilendirilir, durumu anlık izlersiniz.' },
+  { title: 'Garantiyle teslim alın', desc: 'Onarımı tamamlanan cihazınızı garantili teslim alın.' },
+];
+
 export default function TenantPublicPage() {
   const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
   const { tenants } = useTenantStore();
   const [tenant, setTenant] = useState<Tenant | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [trackCode, setTrackCode] = useState('');
+  const [scrolled, setScrolled] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const { isDark, toggleScheme } = usePublicTheme(
+    tenant?.theme?.publicColorScheme || 'light'
+  );
+
+  useReveal(rootRef, [tenant?.id, activeCategory]);
 
   useEffect(() => {
     if (!slug) {
@@ -56,7 +72,6 @@ export default function TenantPublicPage() {
       setLoading(false);
       return;
     }
-
     const found = tenants.find((t) => t.slug.toLowerCase() === slug.toLowerCase());
     if (found) {
       setTenant(found);
@@ -67,76 +82,76 @@ export default function TenantPublicPage() {
     setLoading(false);
   }, [slug, tenants]);
 
-  // Apply theme CSS variables
   useEffect(() => {
-    if (!tenant?.theme) return;
-    const root = document.documentElement;
-    root.style.setProperty('--tp-primary', tenant.theme.primaryColor);
-    root.style.setProperty('--tp-secondary', tenant.theme.secondaryColor);
-    if (tenant.theme.accentColor) root.style.setProperty('--tp-accent', tenant.theme.accentColor);
-    if (tenant.theme.gradientFrom) root.style.setProperty('--tp-gradient-from', tenant.theme.gradientFrom);
-    if (tenant.theme.gradientTo) root.style.setProperty('--tp-gradient-to', tenant.theme.gradientTo);
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
-    return () => {
-      root.style.removeProperty('--tp-primary');
-      root.style.removeProperty('--tp-secondary');
-      root.style.removeProperty('--tp-accent');
-      root.style.removeProperty('--tp-gradient-from');
-      root.style.removeProperty('--tp-gradient-to');
-    };
+  useEffect(() => {
+    if (tenant) {
+      document.title = `${tenant.brandName || tenant.name} — Teknik Servis`;
+    }
   }, [tenant]);
 
-  // Lightbox keyboard navigation
+  // Lightbox klavye kontrolleri
   useEffect(() => {
     if (lightboxIndex === null) return;
+    const total = tenant?.mediaItems?.length || 0;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setLightboxIndex(null);
-      } else if (e.key === 'ArrowRight' && tenant?.mediaItems?.length) {
-        setLightboxIndex((prev) => (prev !== null ? (prev + 1) % tenant.mediaItems!.length : 0));
-      } else if (e.key === 'ArrowLeft' && tenant?.mediaItems?.length) {
-        setLightboxIndex((prev) =>
-          prev !== null ? (prev - 1 + tenant.mediaItems!.length) % tenant.mediaItems!.length : 0
-        );
-      }
+      if (e.key === 'Escape') setLightboxIndex(null);
+      else if (e.key === 'ArrowRight' && total) setLightboxIndex((p) => (p !== null ? (p + 1) % total : 0));
+      else if (e.key === 'ArrowLeft' && total) setLightboxIndex((p) => (p !== null ? (p - 1 + total) % total : 0));
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+    };
   }, [lightboxIndex, tenant?.mediaItems]);
 
   if (loading) {
     return (
-      <div className="tenant-public__loading">
-        <div className="tp-spinner" />
-        <p style={{ color: '#64748b', fontSize: 14 }}>Yükleniyor...</p>
+      <div className={`pub-state ${isDark ? 'pub-state--dark' : ''}`}>
+        <div className="pub-spinner" aria-label="Yükleniyor" />
       </div>
     );
   }
 
   if (notFound || !tenant) {
     return (
-      <div className="tenant-public__notfound">
-        <h1>404</h1>
-        <p>Bu işletme bulunamadı.</p>
-        <Link to="/"><ArrowLeft size={16} /> Ana Sayfaya Dön</Link>
+      <div className={`pub-state ${isDark ? 'pub-state--dark' : ''}`}>
+        <p className="pub-state__code">404</p>
+        <h1 className="pub-state__title">Bu işletme bulunamadı.</h1>
+        <Link to="/" className="pub-state__link">
+          <ArrowLeft size={16} /> Ana sayfaya dön
+        </Link>
       </div>
     );
   }
 
   const brandTitle = tenant.brandName || tenant.name;
   const basePath = `/${tenant.slug}`;
+  const primary = tenant.theme?.primaryColor || '#0071e3';
 
-  const themeStyles: React.CSSProperties = {
-    ['--tp-primary' as any]: tenant?.theme?.primaryColor || '#0071e3',
-    ['--tp-secondary' as any]: tenant?.theme?.secondaryColor || '#06b6d4',
-    ['--tp-accent' as any]: tenant?.theme?.accentColor || tenant?.theme?.secondaryColor || '#f59e0b',
-    ['--tp-gradient-from' as any]: tenant?.theme?.gradientFrom || tenant?.theme?.primaryColor || '#0071e3',
-    ['--tp-gradient-to' as any]: tenant?.theme?.gradientTo || tenant?.theme?.secondaryColor || '#06b6d4',
-  };
+  const themeStyles = {
+    '--pub-accent': primary,
+    '--pub-accent-soft': `color-mix(in srgb, ${primary} 12%, transparent)`,
+  } as React.CSSProperties;
 
-  // Google Maps URL formatting (güvenli URL kontrolü)
+  const fullAddress = tenant.address
+    ? tenant.address
+    : [tenant.district, tenant.city].filter(Boolean).join(', ');
+  const locationLine = [tenant.district, tenant.city].filter(Boolean).join(', ');
+
   const getEmbedMapUrl = () => {
-    if (tenant.googleMapsUrl && tenant.googleMapsUrl.startsWith('https://') && tenant.googleMapsUrl.includes('google.com/maps/embed')) {
+    if (
+      tenant.googleMapsUrl &&
+      tenant.googleMapsUrl.startsWith('https://') &&
+      tenant.googleMapsUrl.includes('google.com/maps/embed')
+    ) {
       return tenant.googleMapsUrl;
     }
     const query = tenant.address
@@ -146,7 +161,12 @@ export default function TenantPublicPage() {
   };
 
   const getDirectMapUrl = () => {
-    if (tenant.googleMapsUrl && tenant.googleMapsUrl.startsWith('https://') && !tenant.googleMapsUrl.includes('output=embed')) {
+    if (
+      tenant.googleMapsUrl &&
+      tenant.googleMapsUrl.startsWith('https://') &&
+      !tenant.googleMapsUrl.includes('output=embed') &&
+      !tenant.googleMapsUrl.includes('/maps/embed')
+    ) {
       return tenant.googleMapsUrl;
     }
     const query = tenant.address
@@ -156,542 +176,477 @@ export default function TenantPublicPage() {
   };
 
   const hasLocation = Boolean(tenant.googleMapsUrl || tenant.address || (tenant.city && tenant.district));
+  const instagram = tenant.socialMedia?.instagram?.replace(/^@/, '').trim();
+  const facebook = tenant.socialMedia?.facebook?.trim();
+  const whatsapp = tenant.socialMedia?.whatsapp?.replace(/\D/g, '');
+  const hasSocial = Boolean(instagram || facebook || whatsapp);
 
-  const hasSocialMedia = Boolean(
-    tenant.socialMedia &&
-      (tenant.socialMedia.instagram || tenant.socialMedia.facebook || tenant.socialMedia.whatsapp)
-  );
-
-  const hasMedia = Boolean(tenant.mediaEnabled && tenant.mediaItems && tenant.mediaItems.length > 0);
+  const hasServices = Boolean(tenant.services && tenant.services.length > 0);
+  const hasBrands = Boolean(tenant.deviceBrands && tenant.deviceBrands.length > 0);
   const mediaItems = tenant.mediaItems || [];
+  const hasMedia = Boolean(tenant.mediaEnabled && mediaItems.length > 0);
   const mediaCategories = Array.from(new Set(mediaItems.map((m) => m.category).filter(Boolean))) as string[];
   const filteredMedia =
     activeCategory === 'all' ? mediaItems : mediaItems.filter((m) => m.category === activeCategory);
 
+  const description =
+    tenant.description ||
+    `${brandTitle} olarak cihazlarınızı uzman ekibimizle, orijinal ve kaliteli parçalarla onarıyoruz. Hızlı, şeffaf ve garantili servis anlayışıyla yanınızdayız.`;
+  const heroLead = description.length > 190 ? `${description.slice(0, 190).trim()}…` : description;
+
+  const handleTrack = (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = trackCode.trim();
+    if (code) {
+      navigate(`${basePath}/servis-sorgulama/${encodeURIComponent(code)}`);
+    } else {
+      navigate(`${basePath}/servis-sorgulama`);
+    }
+  };
+
+  const facts = [
+    tenant.warrantyDays ? { icon: <ShieldCheck size={18} />, label: 'Garanti', value: `${tenant.warrantyDays} gün onarım garantisi` } : null,
+    tenant.workingHours ? { icon: <Clock size={18} />, label: 'Çalışma saatleri', value: tenant.workingHours } : null,
+    tenant.cargoCompany ? { icon: <Truck size={18} />, label: 'Kargo ile servis', value: tenant.cargoCompany } : null,
+    locationLine ? { icon: <MapPin size={18} />, label: 'Konum', value: locationLine } : null,
+  ].filter(Boolean) as { icon: React.ReactNode; label: string; value: string }[];
+
   return (
-    <div className="tenant-public" style={themeStyles}>
-      {/* Navbar */}
-      <nav className="tp-nav">
-        <div className="tp-nav__inner">
-          <Link to={basePath} className="tp-nav__brand">
-            <div className="tp-nav__logo">
-              {tenant.logoUrl ? (
-                <img src={tenant.logoUrl} alt={brandTitle} />
-              ) : (
-                brandTitle.charAt(0)
-              )}
-            </div>
-            <span className="tp-nav__name">{brandTitle}</span>
+    <div className={`pub ${isDark ? 'pub--dark' : ''}`} style={themeStyles} ref={rootRef}>
+      {/* Navigation */}
+      <header className={`pub-nav ${scrolled ? 'is-scrolled' : ''}`}>
+        <div className="pub-nav__inner">
+          <Link to={basePath} className="pub-nav__brand">
+            <span className="pub-nav__logo">
+              {tenant.logoUrl ? <img src={tenant.logoUrl} alt="" /> : brandTitle.charAt(0)}
+            </span>
+            <span className="pub-nav__name">{brandTitle}</span>
           </Link>
 
-          <div className="tp-nav__links">
-            <Link to={`${basePath}/servis-sorgulama`} className="tp-nav__link">
-              <Search size={14} />
-              Servis Sorgula
+          <nav className="pub-nav__links" aria-label="Sayfa bölümleri">
+            {hasServices && <a href="#hizmetler">Hizmetler</a>}
+            <a href="#hakkimizda">Hakkımızda</a>
+            {hasMedia && <a href="#galeri">Galeri</a>}
+            <a href="#iletisim">İletişim</a>
+          </nav>
+
+          <div className="pub-nav__actions">
+            <button
+              type="button"
+              className="pub-theme-btn"
+              onClick={toggleScheme}
+              title={isDark ? 'Aydınlık moda geç' : 'Koyu moda geç'}
+              aria-label={isDark ? 'Aydınlık moda geç' : 'Koyu moda geç'}
+            >
+              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+            <Link to={`${basePath}/servis-sorgulama`} className="pub-nav__track">
+              <Search size={15} />
+              <span>Servis sorgula</span>
             </Link>
-            <Link to={`${basePath}/servis-randevusu`} className="tp-nav__link tp-nav__link--primary">
-              <CalendarPlus size={14} />
-              Randevu Al
-            </Link>
-          </div>
-        </div>
-      </nav>
-
-      {/* Hero */}
-      <section className="tp-hero">
-        <div className="tp-hero__bg">
-          <div className="tp-hero__orb tp-hero__orb--1" />
-          <div className="tp-hero__orb tp-hero__orb--2" />
-        </div>
-
-        <div className="tp-hero__content">
-          <div className="tp-hero__badge">
-            <Smartphone size={14} />
-            <span>{tenant.shortDescription || 'Profesyonel Teknik Servis'}</span>
-          </div>
-
-          <h1 className="tp-hero__title">
-            Cihazınız bizimle{' '}
-            <span className="tp-hero__gradient">güvende.</span>
-          </h1>
-
-          <p className="tp-hero__desc">
-            {tenant.description
-              ? tenant.description.slice(0, 180) + (tenant.description.length > 180 ? '...' : '')
-              : `${brandTitle} olarak profesyonel teknik servis hizmeti sunuyoruz. Cihazlarınızı uzman ekibimizle en kısa sürede onarıyoruz.`}
-          </p>
-
-          <div className="tp-hero__actions">
-            <Link to={`${basePath}/servis-randevusu`} className="tp-hero__btn tp-hero__btn--primary">
-              <CalendarPlus size={18} />
-              Online Randevu Oluştur
-            </Link>
-            <Link to={`${basePath}/servis-sorgulama`} className="tp-hero__btn tp-hero__btn--secondary">
-              <Search size={18} />
-              Servis Sorgula
+            <Link to={`${basePath}/servis-randevusu`} className="pub-btn pub-btn--accent pub-btn--sm">
+              Randevu al
             </Link>
           </div>
         </div>
-      </section>
+      </header>
 
-      {/* Hizmetlerimiz */}
-      {tenant.services && tenant.services.length > 0 && (
-        <section className="tp-services">
-          <p className="tp-section-label">Hizmetlerimiz</p>
-          <h2 className="tp-section-title">Neler Yapıyoruz?</h2>
-
-          <div className="tp-services__grid">
-            {tenant.services.map((service, i) => (
-              <div className="tp-service-card" key={i}>
-                <div className="tp-service-card__icon">
-                  <Wrench size={22} />
-                </div>
-                <h3 className="tp-service-card__name">{service}</h3>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Hakkımızda */}
-      <section className="tp-about">
-        <p className="tp-section-label">Hakkımızda</p>
-        <h2 className="tp-section-title">{brandTitle}</h2>
-
-        <div className="tp-about__content">
-          <div className="tp-about__text">
-            <h3>Neden {brandTitle}?</h3>
-            <p>{tenant.description || `${brandTitle} olarak cihazlarınızı profesyonel ekibimizle en kısa sürede onarıyoruz. Güvenilir, hızlı ve şeffaf servis anlayışımızla müşterilerimize en iyi deneyimi sunuyoruz.`}</p>
-          </div>
-
-          <div className="tp-about__details">
-            <div className="tp-about__detail">
-              <div className="tp-about__detail-icon">
-                <ShieldCheck size={20} />
-              </div>
-              <div>
-                <div className="tp-about__detail-label">Garanti</div>
-                <div className="tp-about__detail-value">{tenant.warrantyDays} Gün Onarım Garantisi</div>
-              </div>
-            </div>
-            {tenant.workingHours && (
-              <div className="tp-about__detail">
-                <div className="tp-about__detail-icon">
-                  <Clock size={20} />
-                </div>
-                <div>
-                  <div className="tp-about__detail-label">Çalışma Saatleri</div>
-                  <div className="tp-about__detail-value">{tenant.workingHours}</div>
-                </div>
-              </div>
-            )}
-            {tenant.cargoCompany && (
-              <div className="tp-about__detail">
-                <div className="tp-about__detail-icon">
-                  <Truck size={20} />
-                </div>
-                <div>
-                  <div className="tp-about__detail-label">Kargo Desteği</div>
-                  <div className="tp-about__detail-value">{tenant.cargoCompany}</div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Sosyal Medya (Hakkımızda kısmından hemen sonra) */}
-      {hasSocialMedia && (
-        <section className="tp-social-section">
-          <div className="tp-social-section__inner">
-            <div className="tp-social-section__header">
-              <span className="tp-section-label">Bizi Takip Edin</span>
-              <h3 className="tp-social-section__title">Sosyal Medya Hesaplarımız</h3>
-              <p className="tp-social-section__desc">
-                Servis duyuruları, yeni cihaz onarımları ve güncel kampanyalarımız için bizi takip edin.
+      <main>
+        {/* Hero */}
+        <section className="pub-hero">
+          <div className="pub-container pub-hero__grid">
+            <div className="pub-hero__copy">
+              <p className="pub-eyebrow" data-reveal>
+                {tenant.shortDescription || 'Profesyonel teknik servis'}
               </p>
+              <h1 className="pub-hero__title" data-reveal>
+                Cihazınız,
+                <br />
+                <span>uzman ellerde.</span>
+              </h1>
+              <p className="pub-hero__lead" data-reveal>{heroLead}</p>
+              <div className="pub-hero__actions" data-reveal>
+                <Link to={`${basePath}/servis-randevusu`} className="pub-btn pub-btn--accent">
+                  <CalendarPlus size={17} />
+                  Online randevu al
+                </Link>
+                {tenant.phone && (
+                  <a href={`tel:${tenant.phone.replace(/\s+/g, '')}`} className="pub-btn pub-btn--ghost">
+                    <Phone size={16} />
+                    {tenant.phone}
+                  </a>
+                )}
+              </div>
             </div>
 
-            <div className="tp-social-section__cards">
-              {tenant.socialMedia?.instagram && (
-                <a
-                  href={`https://instagram.com/${encodeURIComponent(tenant.socialMedia.instagram.replace(/^@/, '').trim())}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="tp-social-card tp-social-card--instagram"
-                >
-                  <div className="tp-social-card__icon-wrap">
-                    <InstagramIcon size={22} />
-                  </div>
-                  <div className="tp-social-card__info">
-                    <span className="tp-social-card__platform">Instagram</span>
-                    <span className="tp-social-card__handle">@{tenant.socialMedia.instagram.replace(/^@/, '').trim()}</span>
-                  </div>
-                  <ExternalLink size={16} className="tp-social-card__arrow" />
-                </a>
+            <aside className="pub-track" data-reveal aria-labelledby="pub-track-title">
+              <div className="pub-track__head">
+                <span className="pub-track__icon"><Search size={18} /></span>
+                <div>
+                  <h2 id="pub-track-title">Cihazınız ne durumda?</h2>
+                  <p>Takip numaranızla servis durumunu anında görün.</p>
+                </div>
+              </div>
+              <form className="pub-track__form" onSubmit={handleTrack}>
+                <label htmlFor="pub-track-input" className="pub-sr-only">Takip numarası</label>
+                <input
+                  id="pub-track-input"
+                  type="text"
+                  value={trackCode}
+                  onChange={(e) => setTrackCode(e.target.value)}
+                  placeholder="Takip no veya telefon"
+                  autoComplete="off"
+                />
+                <button type="submit" className="pub-btn pub-btn--dark">
+                  Sorgula
+                </button>
+              </form>
+              {facts.length > 0 && (
+                <ul className="pub-track__facts">
+                  {facts.slice(0, 3).map((f) => (
+                    <li key={f.label}>
+                      <span>{f.icon}</span>
+                      {f.value}
+                    </li>
+                  ))}
+                </ul>
               )}
+            </aside>
+          </div>
 
-              {tenant.socialMedia?.facebook && (
-                <a
-                  href={
-                    tenant.socialMedia.facebook.startsWith('https://') || tenant.socialMedia.facebook.startsWith('http://')
-                      ? tenant.socialMedia.facebook
-                      : `https://facebook.com/${encodeURIComponent(tenant.socialMedia.facebook.replace(/^\/+/, '').trim())}`
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="tp-social-card tp-social-card--facebook"
-                >
-                  <div className="tp-social-card__icon-wrap">
-                    <FacebookIcon size={22} />
-                  </div>
-                  <div className="tp-social-card__info">
-                    <span className="tp-social-card__platform">Facebook</span>
-                    <span className="tp-social-card__handle">{tenant.socialMedia.facebook}</span>
-                  </div>
-                  <ExternalLink size={16} className="tp-social-card__arrow" />
-                </a>
-              )}
-
-              {tenant.socialMedia?.whatsapp && (
-                <a
-                  href={`https://wa.me/${tenant.socialMedia.whatsapp.replace(/\D/g, '')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="tp-social-card tp-social-card--whatsapp"
-                >
-                  <div className="tp-social-card__icon-wrap">
-                    <MessageCircle size={22} />
-                  </div>
-                  <div className="tp-social-card__info">
-                    <span className="tp-social-card__platform">WhatsApp</span>
-                    <span className="tp-social-card__handle">
-                      {tenant.socialMedia.whatsapp.startsWith('+') ? tenant.socialMedia.whatsapp : `+${tenant.socialMedia.whatsapp}`}
-                    </span>
-                  </div>
-                  <ExternalLink size={16} className="tp-social-card__arrow" />
-                </a>
-              )}
+          {tenant.coverImageUrl && (
+            <div className="pub-container pub-cover-wrap" data-reveal>
+              <figure className="pub-cover">
+                <img src={tenant.coverImageUrl} alt={`${brandTitle} kapak görseli`} loading="eager" />
+              </figure>
             </div>
+          )}
+        </section>
+
+        {/* Services */}
+        {hasServices && (
+          <section className="pub-section" id="hizmetler">
+            <div className="pub-container">
+              <div className="pub-section__head" data-reveal>
+                <p className="pub-eyebrow">Hizmetler</p>
+                <h2 className="pub-section__title">Neler yapıyoruz?</h2>
+              </div>
+              <div className="pub-services">
+                {tenant.services!.map((service, i) => (
+                  <article className="pub-service" key={`${service}-${i}`} data-reveal>
+                    <span className="pub-service__num">{String(i + 1).padStart(2, '0')}</span>
+                    <h3>{service}</h3>
+                    <Link to={`${basePath}/servis-randevusu`} className="pub-service__link" aria-label={`${service} için randevu al`}>
+                      <ArrowUpRight size={18} />
+                    </Link>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* About */}
+        <section className="pub-section pub-section--tinted" id="hakkimizda">
+          <div className="pub-container pub-about">
+            <div className="pub-about__copy" data-reveal>
+              <p className="pub-eyebrow">Hakkımızda</p>
+              <h2 className="pub-section__title">Neden {brandTitle}?</h2>
+              <p className="pub-about__text">{description}</p>
+            </div>
+            {facts.length > 0 && (
+              <ul className="pub-facts" data-reveal>
+                {facts.map((f) => (
+                  <li key={f.label}>
+                    <span className="pub-facts__icon">{f.icon}</span>
+                    <div>
+                      <small>{f.label}</small>
+                      <strong>{f.value}</strong>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </section>
-      )}
 
-      {/* Medya & Fotoğraf Galerisi */}
-      {hasMedia && (
-        <section className="tp-gallery-section" id="galeri">
-          <div className="tp-gallery-section__inner">
-            <div className="tp-gallery-section__header">
-              <span className="tp-section-label">
-                <ImageIcon size={14} style={{ display: 'inline', marginRight: 6, verticalAlign: -2 }} />
-                Medya & Fotoğraflar
-              </span>
-              <h2 className="tp-section-title">{tenant.mediaTitle || 'Dükkanımız & Ürünlerimiz'}</h2>
-              {tenant.mediaDescription && (
-                <p className="tp-gallery-section__desc">{tenant.mediaDescription}</p>
-              )}
+        {/* Brands */}
+        {hasBrands && (
+          <section className="pub-brands" aria-label="Desteklenen markalar">
+            <div className="pub-container">
+              <p className="pub-brands__label" data-reveal>Servis verdiğimiz markalar</p>
+              <ul className="pub-brands__list" data-reveal>
+                {tenant.deviceBrands!.map((brand) => (
+                  <li key={brand}>{brand}</li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
 
-              {/* Kategori Filtre Butonları */}
-              {mediaCategories.length > 1 && (
-                <div className="tp-gallery-filters">
-                  <button
-                    type="button"
-                    className={`tp-gallery-filter-btn ${activeCategory === 'all' ? 'tp-gallery-filter-btn--active' : ''}`}
-                    onClick={() => setActiveCategory('all')}
-                  >
-                    Tümü ({mediaItems.length})
-                  </button>
-                  {mediaCategories.map((cat) => {
-                    const count = mediaItems.filter((m) => m.category === cat).length;
-                    return (
+        {/* Gallery */}
+        {hasMedia && (
+          <section className="pub-section" id="galeri">
+            <div className="pub-container">
+              <div className="pub-section__head pub-section__head--row" data-reveal>
+                <div>
+                  <p className="pub-eyebrow">Galeri</p>
+                  <h2 className="pub-section__title">{tenant.mediaTitle || 'Atölyemizden kareler'}</h2>
+                  {tenant.mediaDescription && <p className="pub-section__lead">{tenant.mediaDescription}</p>}
+                </div>
+                {mediaCategories.length > 1 && (
+                  <div className="pub-segment" role="tablist" aria-label="Galeri kategorileri">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeCategory === 'all'}
+                      className={activeCategory === 'all' ? 'is-active' : ''}
+                      onClick={() => setActiveCategory('all')}
+                    >
+                      Tümü
+                    </button>
+                    {mediaCategories.map((cat) => (
                       <button
                         type="button"
+                        role="tab"
                         key={cat}
-                        className={`tp-gallery-filter-btn ${activeCategory === cat ? 'tp-gallery-filter-btn--active' : ''}`}
+                        aria-selected={activeCategory === cat}
+                        className={activeCategory === cat ? 'is-active' : ''}
                         onClick={() => setActiveCategory(cat)}
                       >
-                        {cat} ({count})
+                        {cat}
                       </button>
-                    );
-                  })}
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="pub-gallery">
+                {filteredMedia.map((item, idx) => {
+                  const realIndex = mediaItems.findIndex((m) => m.id === item.id);
+                  const openIndex = realIndex >= 0 ? realIndex : idx;
+                  return (
+                    <button
+                      type="button"
+                      key={item.id || idx}
+                      className="pub-gallery__item"
+                      onClick={() => setLightboxIndex(openIndex)}
+                      aria-label={item.title ? `${item.title} fotoğrafını büyüt` : 'Fotoğrafı büyüt'}
+                    >
+                      <img src={item.url} alt={item.title || `${brandTitle} fotoğraf`} loading="lazy" />
+                      {(item.title || item.category) && (
+                        <span className="pub-gallery__caption">
+                          {item.category && <small>{item.category}</small>}
+                          {item.title && <strong>{item.title}</strong>}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* How it works */}
+        <section className={`pub-section ${hasMedia ? 'pub-section--tinted' : ''}`}>
+          <div className="pub-container">
+            <div className="pub-section__head" data-reveal>
+              <p className="pub-eyebrow">Süreç</p>
+              <h2 className="pub-section__title">Dört adımda sorunsuz servis.</h2>
+            </div>
+            <ol className="pub-steps">
+              {steps.map((s, i) => (
+                <li key={s.title} data-reveal>
+                  <span className="pub-steps__num">{String(i + 1).padStart(2, '0')}</span>
+                  <h3>{s.title}</h3>
+                  <p>{s.desc}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* Contact */}
+        <section className={`pub-section ${hasMedia ? '' : 'pub-section--tinted'}`} id="iletisim">
+          <div className="pub-container">
+            <div className="pub-section__head" data-reveal>
+              <p className="pub-eyebrow">İletişim</p>
+              <h2 className="pub-section__title">Bize ulaşın.</h2>
+            </div>
+
+            <div className={`pub-contact ${hasLocation ? '' : 'pub-contact--single'}`}>
+              <div className="pub-contact__card" data-reveal>
+                <ul className="pub-contact__list">
+                  {tenant.phone && (
+                    <li>
+                      <span className="pub-contact__icon"><Phone size={18} /></span>
+                      <div>
+                        <small>Telefon</small>
+                        <a href={`tel:${tenant.phone.replace(/\s+/g, '')}`}>{tenant.phone}</a>
+                      </div>
+                    </li>
+                  )}
+                  {fullAddress && (
+                    <li>
+                      <span className="pub-contact__icon"><MapPin size={18} /></span>
+                      <div>
+                        <small>Adres</small>
+                        <span>{fullAddress}</span>
+                        {hasLocation && (
+                          <a href={getDirectMapUrl()} target="_blank" rel="noopener noreferrer" className="pub-contact__inline">
+                            <Navigation size={13} /> Yol tarifi al
+                          </a>
+                        )}
+                      </div>
+                    </li>
+                  )}
+                  {tenant.email && (
+                    <li>
+                      <span className="pub-contact__icon"><Mail size={18} /></span>
+                      <div>
+                        <small>E-posta</small>
+                        <a href={`mailto:${tenant.email}`}>{tenant.email}</a>
+                      </div>
+                    </li>
+                  )}
+                  {tenant.workingHours && (
+                    <li>
+                      <span className="pub-contact__icon"><Clock size={18} /></span>
+                      <div>
+                        <small>Çalışma saatleri</small>
+                        <span>{tenant.workingHours}</span>
+                      </div>
+                    </li>
+                  )}
+                </ul>
+
+                {hasSocial && (
+                  <div className="pub-social">
+                    {instagram && (
+                      <a href={`https://instagram.com/${encodeURIComponent(instagram)}`} target="_blank" rel="noopener noreferrer">
+                        <InstagramIcon size={16} /> @{instagram}
+                      </a>
+                    )}
+                    {facebook && (
+                      <a
+                        href={
+                          facebook.startsWith('http')
+                            ? facebook
+                            : `https://facebook.com/${encodeURIComponent(facebook.replace(/^\/+/, ''))}`
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <FacebookIcon size={16} /> Facebook
+                      </a>
+                    )}
+                    {whatsapp && (
+                      <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">
+                        <MessageCircle size={16} /> WhatsApp
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {hasLocation && (
+                <div className="pub-map" data-reveal>
+                  <iframe
+                    title={`${brandTitle} konumu`}
+                    loading="lazy"
+                    allowFullScreen
+                    referrerPolicy="no-referrer-when-downgrade"
+                    src={getEmbedMapUrl()}
+                  />
+                  <a href={getDirectMapUrl()} target="_blank" rel="noopener noreferrer" className="pub-map__open">
+                    Haritada aç <ArrowUpRight size={14} />
+                  </a>
                 </div>
               )}
             </div>
+          </div>
+        </section>
 
-            {/* Galeri Izgarası */}
-            <div className="tp-gallery-grid">
-              {filteredMedia.map((item, idx) => {
-                const realIndex = mediaItems.findIndex((m) => m.id === item.id);
-                return (
-                  <div
-                    key={item.id || idx}
-                    className="tp-gallery-card"
-                    onClick={() => setLightboxIndex(realIndex >= 0 ? realIndex : idx)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') setLightboxIndex(realIndex >= 0 ? realIndex : idx);
-                    }}
-                  >
-                    <div className="tp-gallery-card__img-wrap">
-                      <img src={item.url} alt={item.title || `${brandTitle} Fotoğraf`} loading="lazy" />
-                      <div className="tp-gallery-card__overlay">
-                        <div className="tp-gallery-card__zoom-btn">
-                          <ZoomIn size={20} />
-                        </div>
-                        <div className="tp-gallery-card__meta">
-                          {item.category && (
-                            <span className="tp-gallery-card__tag">{item.category}</span>
-                          )}
-                          {item.title && (
-                            <h4 className="tp-gallery-card__caption">{item.title}</h4>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+        {/* CTA */}
+        <section className="pub-cta">
+          <div className="pub-container" data-reveal>
+            <div className="pub-cta__panel">
+              <div>
+                <h2>Sıra beklemeden servis alın.</h2>
+                <p>Online randevunuzu oluşturun, cihazınızı size en uygun saatte teslim edin.</p>
+              </div>
+              <div className="pub-cta__actions">
+                <Link to={`${basePath}/servis-randevusu`} className="pub-btn pub-btn--accent">
+                  Randevu oluştur <ArrowRight size={16} />
+                </Link>
+                <Link to={`${basePath}/servis-sorgulama`} className="pub-btn pub-btn--ghost">
+                  Servis sorgula
+                </Link>
+              </div>
             </div>
           </div>
         </section>
-      )}
-
-      {/* Desteklenen Markalar */}
-      {tenant.deviceBrands && tenant.deviceBrands.length > 0 && (
-        <section className="tp-brands">
-          <p className="tp-section-label">Desteklenen Markalar</p>
-          <h2 className="tp-section-title">Tüm Markalar, Tek Adres</h2>
-          <div className="tp-brands__list">
-            {tenant.deviceBrands.map((brand) => (
-              <div key={brand} className="tp-brand-tag">{brand}</div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Nasıl Çalışır */}
-      <section className="tp-how">
-        <p className="tp-section-label">Nasıl Çalışır?</p>
-        <h2 className="tp-section-title">4 Kolay Adım</h2>
-
-        <div className="tp-how__steps">
-          <div className="tp-how-step">
-            <div className="tp-how-step__num">1</div>
-            <h3 className="tp-how-step__title">Randevu Oluştur</h3>
-            <p className="tp-how-step__desc">Online formdan cihaz bilgilerinizi ve arızanızı belirtin.</p>
-          </div>
-          <div className="tp-how-step">
-            <div className="tp-how-step__num">2</div>
-            <h3 className="tp-how-step__title">Cihazı Teslim Et</h3>
-            <p className="tp-how-step__desc">Randevu saatinizde gelin veya kargo ile gönderin.</p>
-          </div>
-          <div className="tp-how-step">
-            <div className="tp-how-step__num">3</div>
-            <h3 className="tp-how-step__title">Onarım Süreci</h3>
-            <p className="tp-how-step__desc">Uzman ekibimiz cihazınızı onarır, sizi bilgilendirir.</p>
-          </div>
-          <div className="tp-how-step">
-            <div className="tp-how-step__num">4</div>
-            <h3 className="tp-how-step__title">Teslim Al</h3>
-            <p className="tp-how-step__desc">Onarım tamamlandığında cihazınızı garanti ile teslim alın.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* İletişim */}
-      <section className="tp-contact">
-        <p className="tp-section-label">İletişim</p>
-        <h2 className="tp-section-title">Bize Ulaşın</h2>
-
-        <div className="tp-contact__grid">
-          <div className="tp-contact-card">
-            <div className="tp-contact-card__icon">
-              <Phone size={22} />
-            </div>
-            <h3 className="tp-contact-card__title">Telefon</h3>
-            <p className="tp-contact-card__value">
-              <a href={`tel:${tenant.phone.replace(/\s+/g, '')}`}>{tenant.phone}</a>
-            </p>
-          </div>
-
-          <div className="tp-contact-card">
-            <div className="tp-contact-card__icon">
-              <MapPin size={22} />
-            </div>
-            <h3 className="tp-contact-card__title">Adres</h3>
-            <p className="tp-contact-card__value">
-              {tenant.address || `${tenant.district || ''} ${tenant.city || ''}`}
-            </p>
-            {hasLocation && (
-              <a
-                href={getDirectMapUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="tp-contact-map-link"
-              >
-                <Navigation size={13} />
-                Yol Tarifi Al
-              </a>
-            )}
-          </div>
-
-          {tenant.email && (
-            <div className="tp-contact-card">
-              <div className="tp-contact-card__icon">
-                <Mail size={22} />
-              </div>
-              <h3 className="tp-contact-card__title">E-posta</h3>
-              <p className="tp-contact-card__value">
-                <a href={`mailto:${tenant.email}`}>{tenant.email}</a>
-              </p>
-            </div>
-          )}
-
-          {tenant.workingHours && (
-            <div className="tp-contact-card">
-              <div className="tp-contact-card__icon">
-                <Clock size={22} />
-              </div>
-              <h3 className="tp-contact-card__title">Çalışma Saatleri</h3>
-              <p className="tp-contact-card__value">{tenant.workingHours}</p>
-            </div>
-          )}
-        </div>
-
-        {/* Google Maps / Harita Alanı */}
-        {hasLocation && (
-          <div className="tp-map-container">
-            <div className="tp-map-header">
-              <div className="tp-map-header__title">
-                <MapPin size={20} style={{ color: 'var(--tp-primary)' }} />
-                <span>Harita ve Konum</span>
-              </div>
-              <a
-                href={getDirectMapUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="tp-map-header__link"
-              >
-                <ExternalLink size={14} />
-                Google Haritalar'da Aç
-              </a>
-            </div>
-            <div className="tp-map-frame-wrap">
-              <iframe
-                title="Google Maps"
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                loading="lazy"
-                allowFullScreen
-                referrerPolicy="no-referrer-when-downgrade"
-                src={getEmbedMapUrl()}
-              />
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* CTA */}
-      <section className="tp-cta">
-        <div className="tp-cta__card">
-          <h2 className="tp-cta__title">Hemen başlayın</h2>
-          <p className="tp-cta__desc">
-            Cihazınızın arızasını belirtin, size en uygun çözümü sunalım.
-            Online randevu ile sıra beklemeden hizmet alın.
-          </p>
-          <div className="tp-cta__actions">
-            <Link to={`${basePath}/servis-randevusu`} className="tp-hero__btn tp-hero__btn--primary">
-              <CalendarPlus size={18} />
-              Randevu Oluştur
-            </Link>
-            <Link to={`${basePath}/servis-sorgulama`} className="tp-hero__btn tp-hero__btn--secondary">
-              Servis Sorgula
-              <ChevronRight size={16} />
-            </Link>
-          </div>
-        </div>
-      </section>
+      </main>
 
       {/* Footer */}
-      <footer className="tp-footer">
-        © 2026 <strong>{brandTitle}</strong> · Tüm hakları saklıdır.
-        <div className="tp-footer__powered">
-          <a href="/" target="_blank" rel="noopener noreferrer">TeknikPro</a> altyapısı ile çalışmaktadır.
+      <footer className="pub-footer">
+        <div className="pub-container pub-footer__inner">
+          <span>© 2026 {brandTitle}. Tüm hakları saklıdır.</span>
+          <a href="/" target="_blank" rel="noopener noreferrer">
+            TeknikPro altyapısıyla çalışır
+          </a>
         </div>
       </footer>
 
-      {/* Lightbox Modal */}
+      {/* Lightbox */}
       {lightboxIndex !== null && mediaItems[lightboxIndex] && (
-        <div className="tp-lightbox" onClick={() => setLightboxIndex(null)}>
-          <div className="tp-lightbox__dialog" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="tp-lightbox__close"
-              onClick={() => setLightboxIndex(null)}
-              aria-label="Kapat"
-            >
-              <X size={20} />
-            </button>
-
-            {/* Previous Button */}
-            {mediaItems.length > 1 && (
+        <div className="pub-lightbox" onClick={() => setLightboxIndex(null)} role="dialog" aria-modal="true">
+          <button type="button" className="pub-lightbox__close" onClick={() => setLightboxIndex(null)} aria-label="Kapat">
+            <X size={20} />
+          </button>
+          {mediaItems.length > 1 && (
+            <>
               <button
                 type="button"
-                className="tp-lightbox__nav tp-lightbox__nav--prev"
+                className="pub-lightbox__nav pub-lightbox__nav--prev"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setLightboxIndex((prev) => (prev !== null ? (prev - 1 + mediaItems.length) % mediaItems.length : 0));
+                  setLightboxIndex((p) => (p !== null ? (p - 1 + mediaItems.length) % mediaItems.length : 0));
                 }}
-                aria-label="Önceki Fotoğraf"
+                aria-label="Önceki fotoğraf"
               >
-                <ChevronLeft size={24} />
+                <ChevronLeft size={22} />
               </button>
-            )}
-
-            {/* Next Button */}
-            {mediaItems.length > 1 && (
               <button
                 type="button"
-                className="tp-lightbox__nav tp-lightbox__nav--next"
+                className="pub-lightbox__nav pub-lightbox__nav--next"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setLightboxIndex((prev) => (prev !== null ? (prev + 1) % mediaItems.length : 0));
+                  setLightboxIndex((p) => (p !== null ? (p + 1) % mediaItems.length : 0));
                 }}
-                aria-label="Sonraki Fotoğraf"
+                aria-label="Sonraki fotoğraf"
               >
-                <ChevronRight size={24} />
+                <ChevronRight size={22} />
               </button>
-            )}
-
-            <div className="tp-lightbox__image-wrap">
-              <img
-                src={mediaItems[lightboxIndex].url}
-                alt={mediaItems[lightboxIndex].title || 'Fotoğraf Detayı'}
-                className="tp-lightbox__img"
-              />
-            </div>
-
-            <div className="tp-lightbox__footer">
-              <div className="tp-lightbox__info">
-                {mediaItems[lightboxIndex].category && (
-                  <span className="tp-lightbox__category">{mediaItems[lightboxIndex].category}</span>
-                )}
-                {mediaItems[lightboxIndex].title && (
-                  <h3 className="tp-lightbox__title">{mediaItems[lightboxIndex].title}</h3>
-                )}
-              </div>
-              <div className="tp-lightbox__counter">
+            </>
+          )}
+          <figure className="pub-lightbox__figure" onClick={(e) => e.stopPropagation()}>
+            <img src={mediaItems[lightboxIndex].url} alt={mediaItems[lightboxIndex].title || 'Fotoğraf'} />
+            <figcaption>
+              <span>
+                {mediaItems[lightboxIndex].category && <small>{mediaItems[lightboxIndex].category}</small>}
+                {mediaItems[lightboxIndex].title}
+              </span>
+              <span className="pub-lightbox__count">
                 {lightboxIndex + 1} / {mediaItems.length}
-              </div>
-            </div>
-          </div>
+              </span>
+            </figcaption>
+          </figure>
         </div>
       )}
 
-      {/* Canlı Müşteri Sohbet Widget'ı */}
-      {tenant && <ChatWidget tenant={tenant} />}
+      <ChatWidget tenant={tenant} />
     </div>
   );
 }

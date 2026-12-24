@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   Zap,
@@ -19,11 +19,14 @@ import {
   AlertCircle,
   Copy,
   Check,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useServiceStore } from '../../store/serviceStore';
 import { useCustomerStore } from '../../store/customerStore';
 import { useTenantStore } from '../../store/tenantStore';
+import { usePublicTheme } from '../../hooks/usePublicTheme';
 import './BookingPage.css';
 
 /* =============================================
@@ -65,15 +68,27 @@ const STEP_LABELS = ['Cihaz', 'Marka & Model', 'Arıza Türü', 'Teslimat & İle
 export default function BookingPage() {
   const { slug } = useParams<{ slug?: string }>();
   const [searchParams] = useSearchParams();
-  const { currentTenant, switchTenantBySlug } = useTenantStore();
+  const { currentTenant, tenants, switchTenantBySlug } = useTenantStore();
 
   const effectiveSlug = slug || searchParams.get('firma') || '';
+
+  const activeTenant = useMemo(() => {
+    if (effectiveSlug) {
+      const found = tenants.find((t) => t.slug.toLowerCase() === effectiveSlug.toLowerCase());
+      if (found) return found;
+    }
+    return currentTenant;
+  }, [effectiveSlug, tenants, currentTenant]);
+
+  const { isDark, toggleScheme } = usePublicTheme(
+    activeTenant?.theme?.publicColorScheme || 'light'
+  );
 
   useEffect(() => {
     if (effectiveSlug) {
       switchTenantBySlug(effectiveSlug);
     }
-  }, [effectiveSlug, switchTenantBySlug]);
+  }, [effectiveSlug, tenants.length, switchTenantBySlug]);
 
   useEffect(() => {
     if (currentTenant?.theme?.primaryColor) {
@@ -672,12 +687,13 @@ export default function BookingPage() {
     renderSummary,
   ];
 
-  const primaryTheme = currentTenant?.theme?.primaryColor || '#0071e3';
-  const secondaryTheme = currentTenant?.theme?.secondaryColor || '#42a5f5';
+  const primaryTheme = activeTenant?.theme?.primaryColor || '#0071e3';
+  const secondaryTheme = activeTenant?.theme?.secondaryColor || primaryTheme;
+  const brandTitle = activeTenant.brandName || activeTenant.name;
 
   return (
     <div
-      className="booking-page"
+      className={`booking-page ${isDark ? 'booking-page--dark' : ''}`}
       style={{
         ['--theme-primary' as any]: primaryTheme,
         ['--theme-secondary' as any]: secondaryTheme,
@@ -687,25 +703,34 @@ export default function BookingPage() {
       <nav className="booking-nav">
         <div className="booking-nav__inner">
           <Link to={homeUrl} className="booking-nav__brand">
-            {currentTenant.logoUrl ? (
+            {activeTenant.logoUrl ? (
               <img
-                src={currentTenant.logoUrl}
-                alt={currentTenant.brandName || currentTenant.name}
-                style={{ width: 32, height: 32, objectFit: 'contain', borderRadius: 8 }}
+                src={activeTenant.logoUrl}
+                alt={brandTitle}
+                style={{ width: 32, height: 32, objectFit: 'contain', borderRadius: 9 }}
               />
             ) : (
               <div
                 className="booking-nav__logo"
-                style={currentTenant.theme?.primaryColor ? { background: currentTenant.theme.primaryColor } : undefined}
+                style={{ background: primaryTheme }}
               >
-                <Zap size={16} />
+                {brandTitle.charAt(0)}
               </div>
             )}
             <span className="booking-nav__name">
-              {currentTenant.brandName || currentTenant.name}
+              {brandTitle}
             </span>
           </Link>
           <div className="booking-nav__links">
+            <button
+              type="button"
+              className="booking-theme-btn"
+              onClick={toggleScheme}
+              title={isDark ? 'Aydınlık moda geç' : 'Koyu moda geç'}
+              aria-label={isDark ? 'Aydınlık moda geç' : 'Koyu moda geç'}
+            >
+              {isDark ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
             <Link to={homeUrl} className="booking-nav__link">
               Ana Sayfa
             </Link>

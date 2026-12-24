@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Search,
@@ -16,10 +16,13 @@ import {
   Calendar,
   CreditCard,
   ShieldCheck,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useServiceStore } from '../../store/serviceStore';
 import { useTenantStore } from '../../store/tenantStore';
 import { SERVICE_STATUS_MAP, ServiceStatus, ServiceRecord } from '../../types';
+import { usePublicTheme } from '../../hooks/usePublicTheme';
 import './TrackingPage.css';
 
 // Timeline aşamaları
@@ -36,22 +39,13 @@ export default function TrackingPage() {
   const { id, slug } = useParams<{ id?: string; slug?: string }>();
   const navigate = useNavigate();
   const { getServiceByTrackingNo, services } = useServiceStore();
-  const { currentTenant, switchTenantBySlug } = useTenantStore();
+  const { currentTenant, tenants, switchTenantBySlug } = useTenantStore();
 
   useEffect(() => {
     if (slug) {
       switchTenantBySlug(slug);
     }
-  }, [slug, switchTenantBySlug]);
-
-  useEffect(() => {
-    if (currentTenant?.theme?.primaryColor) {
-      document.documentElement.style.setProperty('--primary', currentTenant.theme.primaryColor);
-    }
-    return () => {
-      document.documentElement.style.removeProperty('--primary');
-    };
-  }, [currentTenant?.theme?.primaryColor]);
+  }, [slug, tenants.length, switchTenantBySlug]);
 
   const homeUrl = slug ? `/${slug}` : '/';
   const bookingUrl = slug ? `/${slug}/servis-randevusu` : '/servis-randevusu';
@@ -61,6 +55,38 @@ export default function TrackingPage() {
   const [searchedRecord, setSearchedRecord] = useState<ServiceRecord | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+
+  const activeTenant = useMemo(() => {
+    if (slug) {
+      const bySlug = tenants.find((t) => t.slug.toLowerCase() === slug.toLowerCase());
+      if (bySlug) return bySlug;
+    }
+    if (searchedRecord?.tenantId) {
+      const byRecord = tenants.find(
+        (t) => t.id === searchedRecord.tenantId || t.slug === searchedRecord.tenantId
+      );
+      if (byRecord) return byRecord;
+    }
+    return currentTenant;
+  }, [slug, tenants, searchedRecord?.tenantId, currentTenant]);
+
+  const { isDark, toggleScheme } = usePublicTheme(
+    activeTenant?.theme?.publicColorScheme || 'light'
+  );
+
+  const primaryColor = activeTenant?.theme?.primaryColor || '#0071e3';
+  const secondaryColor =
+    activeTenant?.theme?.secondaryColor ||
+    activeTenant?.theme?.accentColor ||
+    primaryColor;
+
+  const tenantServices = useMemo(() => {
+    if (!slug) return services;
+    const filtered = services.filter(
+      (s) => !s.tenantId || s.tenantId === activeTenant.id || s.tenantId === activeTenant.slug
+    );
+    return filtered.length > 0 ? filtered : services;
+  }, [services, slug, activeTenant.id, activeTenant.slug]);
 
   // Kartların açılıp kapanma durumu (varsayılan: tümü kapalı)
   const [openCards, setOpenCards] = useState<Record<string, boolean>>({
@@ -168,40 +194,63 @@ export default function TrackingPage() {
 
   const statusConfig = searchedRecord ? SERVICE_STATUS_MAP[searchedRecord.status] : null;
 
+  const brandTitle = activeTenant.brandName || activeTenant.name;
+  const whatsappTarget = (
+    activeTenant.socialMedia?.whatsapp ||
+    activeTenant.phone ||
+    '905320000000'
+  ).replace(/\D/g, '');
+
+  const themeVars = {
+    '--tr-primary': primaryColor,
+    '--tr-secondary': secondaryColor,
+  } as React.CSSProperties;
+
   return (
-    <div className="tracking-page">
+    <div
+      className={`tracking-page ${isDark ? 'tracking-page--dark' : ''}`}
+      style={themeVars}
+    >
       {/* Navbar */}
       <header className="tracking-header">
         <div className="tracking-container tracking-header__inner">
           <Link to={homeUrl} className="tracking-brand">
-            {currentTenant.logoUrl ? (
+            {activeTenant.logoUrl ? (
               <img
-                src={currentTenant.logoUrl}
-                alt={currentTenant.brandName || currentTenant.name}
-                style={{ width: 34, height: 34, objectFit: 'contain', borderRadius: 8 }}
+                src={activeTenant.logoUrl}
+                alt={brandTitle}
+                style={{ width: 34, height: 34, objectFit: 'contain', borderRadius: 9 }}
               />
             ) : (
-              <div
-                className="tracking-brand__logo"
-                style={currentTenant.theme?.primaryColor ? { background: currentTenant.theme.primaryColor } : undefined}
-              >
-                <Zap size={17} />
+              <div className="tracking-brand__logo">
+                {brandTitle.charAt(0)}
               </div>
             )}
             <div>
-              <span className="tracking-brand__name">{currentTenant.brandName || currentTenant.name}</span>
+              <span className="tracking-brand__name">{brandTitle}</span>
               <span className="tracking-brand__tag">Servis Takip</span>
             </div>
           </Link>
 
           <div className="tracking-header__actions">
+            <button
+              type="button"
+              className="tracking-theme-btn"
+              onClick={toggleScheme}
+              title={isDark ? 'Aydınlık moda geç' : 'Koyu moda geç'}
+              aria-label={isDark ? 'Aydınlık moda geç' : 'Koyu moda geç'}
+            >
+              {isDark ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
             <Link to={bookingUrl} className="tracking-header__booking-btn">
               Randevu Al
             </Link>
-            <a href={`tel:${(currentTenant.phone || '').replace(/\s+/g, '')}`} className="tracking-header__contact">
-              <Phone size={14} />
-              <span>{currentTenant.phone}</span>
-            </a>
+            {activeTenant.phone && (
+              <a href={`tel:${activeTenant.phone.replace(/\s+/g, '')}`} className="tracking-header__contact">
+                <Phone size={14} />
+                <span>{activeTenant.phone}</span>
+              </a>
+            )}
             <Link to="/giris" className="tracking-header__login-btn">
               Personel Girişi
               <ChevronRight size={12} />
@@ -250,11 +299,11 @@ export default function TrackingPage() {
           </form>
 
           {/* Quick Demo Buttons */}
-          {services.length > 0 && (
+          {tenantServices.length > 0 && (
             <div className="tracking-hero__demos">
               <span className="tracking-hero__demos-label">Örnek kayıtlar</span>
               <div className="tracking-hero__demo-chips">
-                {services.slice(0, 3).map((srv) => (
+                {tenantServices.slice(0, 3).map((srv) => (
                   <button
                     key={srv.id}
                     type="button"
@@ -287,9 +336,15 @@ export default function TrackingPage() {
               "<strong>{inputQuery}</strong>" numarasına ait bir servis kaydı bulunamadı.
               Lütfen takip numaranızı kontrol edip tekrar deneyin.
             </p>
-            <div className="tracking-empty-card__help">
-              Yardım için <a href="tel:08503004050">0850 300 40 50</a> arayabilirsiniz.
-            </div>
+            {activeTenant.phone && (
+              <div className="tracking-empty-card__help">
+                Yardım için{' '}
+                <a href={`tel:${activeTenant.phone.replace(/\s+/g, '')}`}>
+                  {activeTenant.phone}
+                </a>{' '}
+                numarasını arayabilirsiniz.
+              </div>
+            )}
           </div>
         )}
 
@@ -645,7 +700,7 @@ export default function TrackingPage() {
                   </button>
 
                   <a
-                    href={`https://wa.me/${(currentTenant.phone || '905320000000').replace(/\D/g, '')}?text=${encodeURIComponent(
+                    href={`https://wa.me/${whatsappTarget}?text=${encodeURIComponent(
                       `Merhaba, ${searchedRecord.trackingNo} numaralı ${searchedRecord.deviceBrand} ${searchedRecord.deviceModel} cihazım hakkında bilgi almak istiyorum.`
                     )}`}
                     target="_blank"
@@ -666,14 +721,18 @@ export default function TrackingPage() {
       <footer className="tracking-footer">
         <div className="tracking-container tracking-footer__inner">
           <div className="tracking-footer__copy">
-            © 2026 <strong>{currentTenant.brandName || currentTenant.name}</strong> · Tüm hakları saklıdır.
+            © 2026 <strong>{brandTitle}</strong> · Tüm hakları saklıdır.
           </div>
           <div className="tracking-footer__links">
             <Link to={homeUrl}>İşletme Sayfası</Link>
             <span>·</span>
             <Link to="/giris">Yönetici</Link>
-            <span>·</span>
-            <a href={`tel:${(currentTenant.phone || '').replace(/\s+/g, '')}`}>Destek</a>
+            {activeTenant.phone && (
+              <>
+                <span>·</span>
+                <a href={`tel:${activeTenant.phone.replace(/\s+/g, '')}`}>Destek</a>
+              </>
+            )}
           </div>
         </div>
       </footer>

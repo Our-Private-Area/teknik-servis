@@ -377,13 +377,13 @@
 }
 
 .booking-delivery-card:hover {
-  border-color: #0071e3;
+  border-color: var(--theme-primary, #0071e3);
 }
 
 .booking-delivery-card--selected {
-  border-color: #0071e3;
-  background: rgba(0, 113, 227, 0.03);
-  box-shadow: 0 0 0 2px #0071e3;
+  border-color: var(--theme-primary, #0071e3);
+  background: color-mix(in srgb, var(--theme-primary, #0071e3) 6%, transparent);
+  box-shadow: 0 0 0 2px var(--theme-primary, #0071e3);
 }
 
 .booking-delivery-card__icon {
@@ -399,7 +399,7 @@
 }
 
 .booking-delivery-card--selected .booking-delivery-card__icon {
-  background: #0071e3;
+  background: var(--theme-primary, #0071e3);
   color: #ffffff;
 }
 
@@ -448,8 +448,8 @@
 
 .booking-form-input:focus,
 .booking-form-textarea:focus {
-  border-color: #0071e3;
-  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.12);
+  border-color: var(--theme-primary, #0071e3);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-primary, #0071e3) 16%, transparent);
 }
 
 .booking-form-textarea {
@@ -618,7 +618,7 @@
   font-size: 22px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #0071e3;
+  color: var(--theme-primary, #0071e3);
 }
 
 .booking-success__copy-btn {
@@ -660,13 +660,13 @@
 }
 
 .booking-success__btn--primary {
-  background: #0071e3;
+  background: var(--theme-primary, #0071e3);
   color: #ffffff;
-  box-shadow: 0 2px 10px rgba(0, 113, 227, 0.25);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--theme-primary, #0071e3) 28%, transparent);
 }
 
 .booking-success__btn--primary:hover {
-  background: #0077ed;
+  filter: brightness(1.08);
 }
 
 .booking-success__btn--secondary {
@@ -688,7 +688,7 @@
 }
 
 .booking-footer a {
-  color: #0071e3;
+  color: var(--theme-primary, #0071e3);
   text-decoration: none;
 }
 
@@ -754,3 +754,172 @@
   }
 }
 
+
+
+/* =============================================
+   Koyu Mod (booking-page--dark)
+   ============================================= */
+.booking-theme-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #f5f5f7;
+  color: #1d1d1f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.booking-theme-btn:hover {
+  border-color: rgba(0, 0, 0, 0.22);
+}
+
+.booking-page--dark {
+  background: #000000;
+  color: #f5f5f7;
+}
+
+.booking-page--dark .booking-nav {
+  background: rgba(0, 0, 0, 0.74);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+.booking-page--dark .booking-theme-btn {
+  background: #161618;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+}
+
+.booking-page--dark .booking-theme-btn:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.booking-page--dark .booking-nav__brand,
+.booking-page--dark .booking-nav__link,
+.booking-page--dark .booking-step-title,
+.booking-page--dark .booking-type-card__label,
+.booking-page--dark .booking-card__title,
+.booking-page--dark .booking-delivery-card__title,
+.booking-page--dark .booking-summary-value,
+.booking-page--dark .booking-success__title {
+  color: #f5f5f7;
+}
+
+.booking-page--dark .booking-nav__link:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.booking-page--dark .booking-step-subtitle,
+.booking-page--dark .booking-delivery-card__desc,
+.booking-page--dark .booking-form-label,
+.booking-page--dark .booking-summary-label,
+.booking-page--dark .booking-success__desc {
+  color: #a1a1a6;
+}
+
+.booking-page--dark .booking-stepper__line {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.booking-page--dark .booking-stepper__line--active {
+  background: var(--theme-primary, #0071e3);
+}
+
+.booking-page--dark .booking-stepper__step {
+  color: #86868b;
+}
+
+.booking-page--dark .booking-stepper__step--active,
+.booking-page--dark .booking-stepper__step--done {
+  color: #f5f5f7;
+}
+
+.booking-page--dark .booking-stepper__num {
+  background: #1c1c21;
+  color: #a1a1a6;
+}
+
+.booking-page--dark .booking-type-card,
+.booking-page--dark .booking-card,
+.booking-page--dark .booking-brand-card,
+.booking-page--dark .booking-fault-chip,
+.booking-page--dark .booking-delivery-card,
+.booking-page--dark .booking-success {
+  background: #141417;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f5f5f7;
+}
+
+.booking-page--dark .booking-brand-card:hover,
+.booking-page--dark .booking-fault-chip:hover {
+  background: #1e1e23;
+}
+
+.booking-page--dark .booking-fault-chip--selected {
+  background: var(--theme-primary, #0071e3);
+  border-color: var(--theme-primary, #0071e3);
+  color: #ffffff;
+}
+
+.booking-page--dark .booking-type-card--selected,
+.booking-page--dark .booking-brand-card--selected,
+.booking-page--dark .booking-delivery-card--selected {
+  border-color: var(--theme-primary, #0071e3);
+  background: color-mix(in srgb, var(--theme-primary, #0071e3) 14%, #141417);
+}
+
+.booking-page--dark .booking-type-card__icon,
+.booking-page--dark .booking-delivery-card__icon {
+  background: #202026;
+  color: #f5f5f7;
+}
+
+.booking-page--dark .booking-type-card--selected .booking-type-card__icon,
+.booking-page--dark .booking-delivery-card--selected .booking-delivery-card__icon {
+  background: var(--theme-primary, #0071e3);
+  color: #ffffff;
+}
+
+.booking-page--dark .booking-form-input,
+.booking-page--dark .booking-form-textarea {
+  background: #0d0d10;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f5f5f7;
+}
+
+.booking-page--dark .booking-form-input::placeholder,
+.booking-page--dark .booking-form-textarea::placeholder {
+  color: #6e6e73;
+}
+
+.booking-page--dark .booking-brand-other,
+.booking-page--dark .booking-summary-row,
+.booking-page--dark .booking-footer {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.booking-page--dark .booking-btn--back,
+.booking-page--dark .booking-success__copy-btn,
+.booking-page--dark .booking-success__btn--secondary {
+  background: #1c1c21;
+  color: #f5f5f7;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.booking-page--dark .booking-btn--back:hover,
+.booking-page--dark .booking-success__copy-btn:hover,
+.booking-page--dark .booking-success__btn--secondary:hover {
+  background: #26262c;
+}
+
+.booking-page--dark .booking-success__ref-box {
+  background: #1c1c21;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.booking-page--dark .booking-success__ref {
+  color: var(--theme-primary, #2997ff);
+}

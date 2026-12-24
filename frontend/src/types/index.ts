@@ -67,6 +67,7 @@ export interface TenantTheme {
   gradientFrom?: string;
   gradientTo?: string;
   darkMode?: boolean;
+  publicColorScheme?: 'light' | 'dark';
   adminThemeMode?: 'default' | 'website_colors' | 'custom';
   adminPrimaryColor?: string;
   adminBgPreset?: 'navy' | 'black' | 'graphite' | 'purple' | 'emerald' | 'espresso' | 'crimson' | 'custom';
