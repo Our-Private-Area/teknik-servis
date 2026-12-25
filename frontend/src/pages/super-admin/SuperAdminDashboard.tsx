@@ -1140,7 +1140,7 @@ export default function SuperAdminDashboard() {
         {/* Tab 3: Business Live Support Desk */}
         {activeTab === 'support' && (
           <div className="super-card" style={{ padding: 0, overflow: 'hidden' }}>
-            <div style={{ display: 'flex', height: '620px' }}>
+            <div className="super-support-split" style={{ display: 'flex', height: '620px' }}>
               {/* Sol: Destek Talebi Olan İşletmeler Listesi */}
               <div style={{ width: '320px', borderRight: '1px solid rgba(255, 255, 255, 0.08)', background: '#0a0e14', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ padding: '16px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>

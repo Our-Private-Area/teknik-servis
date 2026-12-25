@@ -161,12 +161,12 @@
 
 .lp-btn--light {
   background: #fff;
-  color: var(--lp-text) !important;
+  color: #1d1d1f !important;
 }
 
 .lp-btn--light:hover {
   background: #f0f0f2;
-  color: var(--lp-text) !important;
+  color: #1d1d1f !important;
 }
 
 .lp-link {
@@ -956,7 +956,7 @@
 /* ---------- Tenants ---------- */
 .lp-tenants {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 16px;
 }
 
@@ -965,6 +965,9 @@
   align-items: flex-start;
   gap: 16px;
   padding: 24px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   background: #fff;
   border-radius: var(--lp-radius);
   text-decoration: none;

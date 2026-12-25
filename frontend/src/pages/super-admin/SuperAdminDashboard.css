@@ -348,8 +348,25 @@
 
 /* Responsive */
 @media (max-width: 768px) {
+  .super-header {
+    height: auto;
+    min-height: 60px;
+    padding: 8px 0;
+  }
+
   .super-header__inner {
-    padding: 0 14px;
+    padding: 0 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .super-header__actions {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .super-brand__title {
+    font-size: 14px;
   }
 
   .super-brand__subtitle {
@@ -373,13 +390,40 @@
     font-size: 22px;
   }
 
+  .super-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+  }
+
+  .super-tab {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
   .super-card__header {
     padding: 14px 16px;
+    flex-wrap: wrap;
+    gap: 10px;
   }
 
   .super-modal {
     padding: 18px;
     max-height: 85vh;
+  }
+
+  .super-support-split {
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 680px;
+  }
+
+  .super-support-split > div:first-child {
+    width: 100% !important;
+    max-height: 240px;
+    border-right: none !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
 }
 

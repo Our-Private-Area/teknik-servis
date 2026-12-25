@@ -615,16 +615,24 @@
     left: 0;
     padding: 0 var(--space-3);
     height: 58px;
+    gap: 8px;
   }
 
   .header__left {
-    gap: var(--space-2);
+    gap: 6px;
     min-width: 0;
     flex: 1;
+    overflow: hidden;
+  }
+
+  .header__right {
+    flex-shrink: 0;
+    gap: 2px;
   }
 
   .header__menu-btn {
     display: inline-flex;
+    flex-shrink: 0;
   }
 
   .header__search {
@@ -644,14 +652,22 @@
   }
 
   .header__tenant-badge {
-    max-width: 130px;
+    min-width: 0;
+    max-width: 140px;
     padding: 4px 8px;
     font-size: 11px;
+    flex-shrink: 1;
   }
 
   .header__website-btn {
-    padding: 4px 8px;
+    padding: 6px 8px;
     font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  .header__website-btn .header__website-text,
+  .header__website-btn .header__website-arrow {
+    display: none;
   }
 
   .header__superadmin-badge {
@@ -661,15 +677,21 @@
 
   .header__actions {
     gap: 2px;
+    flex-shrink: 0;
   }
 
   .header__action-btn {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
   }
 }
 
 @media (max-width: 480px) {
+  .header {
+    padding: 0 8px;
+    gap: 4px;
+  }
+
   .header__superadmin-badge .header__badge-label {
     display: none;
   }
@@ -680,19 +702,25 @@
   }
 
   .header__tenant-badge {
-    max-width: 95px;
+    max-width: 90px;
     padding: 4px 6px;
   }
 
   .header__website-btn {
-    padding: 4px 6px;
+    padding: 5px 6px;
   }
 
-  .header__website-btn .header__website-text {
-    display: none;
+  .header__actions {
+    gap: 1px;
   }
 
-  .header__website-btn .header__website-arrow {
-    display: none;
+  .header__action-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .header__avatar {
+    width: 28px;
+    height: 28px;
   }
 }
