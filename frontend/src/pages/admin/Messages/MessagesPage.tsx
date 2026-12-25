@@ -39,6 +39,13 @@ import {
   subscribeChatSoundPreference,
   playChimeSound,
 } from '../../../utils/soundNotification';
+import {
+  PresenceRecord,
+  SUPERADMIN_PRESENCE_ID,
+  formatPresenceStatus,
+  getCustomerPresenceId,
+  subscribeToPresence,
+} from '../../../services/presenceService';
 import toast from 'react-hot-toast';
 import './MessagesPage.css';
 
@@ -63,6 +70,7 @@ export default function MessagesPage() {
   const [chatSoundEnabled, setChatSoundEnabledState] = useState(() =>
     isChatSoundEnabled('tenant')
   );
+  const [peerPresence, setPeerPresence] = useState<PresenceRecord | null>(null);
 
   useEffect(() => {
     return subscribeChatSoundPreference('tenant', (enabled) => {
@@ -189,6 +197,19 @@ export default function MessagesPage() {
       unsubscribe();
     };
   }, [activeConversation?.id]);
+
+  // Aktif karşı tarafın (Müşteri veya Süper Admin) çevrimiçi / son görülme durumunu dinle
+  useEffect(() => {
+    const targetId =
+      activeTab === 'support'
+        ? SUPERADMIN_PRESENCE_ID
+        : activeConversation?.customer?.sessionId
+        ? getCustomerPresenceId(activeConversation.customer.sessionId)
+        : null;
+    return subscribeToPresence(targetId, setPeerPresence);
+  }, [activeTab, activeConversation?.customer?.sessionId]);
+
+  const peerStatus = formatPresenceStatus(peerPresence);
 
   // Mesajlar değiştikçe en alta kaydır
   useEffect(() => {
@@ -489,26 +510,39 @@ export default function MessagesPage() {
                         : activeConversation.customer?.name || 'Ziyaretçi'}
                     </h3>
                     <div className="tp-chat-header-bar__sub">
-                      {activeTab === 'customers' ? (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          color: peerStatus.isOnline ? '#22c55e' : 'var(--text-muted, #64748b)',
+                          fontWeight: peerStatus.isOnline ? 600 : 400,
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: 7,
+                            height: 7,
+                            borderRadius: '50%',
+                            background: peerStatus.isOnline ? '#22c55e' : '#64748b',
+                            display: 'inline-block',
+                          }}
+                        />
+                        {peerStatus.label}
+                      </span>
+                      {activeTab === 'customers' && activeConversation.customer?.phone && (
                         <>
-                          {activeConversation.customer?.phone && (
-                            <span className="tp-chat-header-phone">
-                              <Phone size={11} />
-                              <a
-                                href={`tel:${activeConversation.customer.phone}`}
-                                style={{ color: 'inherit', textDecoration: 'none' }}
-                              >
-                                {activeConversation.customer.phone}
-                              </a>
-                            </span>
-                          )}
-                          {activeConversation.customer?.phone && <span className="tp-chat-header-sep">•</span>}
-                          <span className="tp-chat-header-room">
-                            Oda: <code>{activeConversation.customer?.sessionId?.substring(0, 8)}</code>
+                          <span className="tp-chat-header-sep">•</span>
+                          <span className="tp-chat-header-phone">
+                            <Phone size={11} />
+                            <a
+                              href={`tel:${activeConversation.customer.phone}`}
+                              style={{ color: 'inherit', textDecoration: 'none' }}
+                            >
+                              {activeConversation.customer.phone}
+                            </a>
                           </span>
                         </>
-                      ) : (
-                        <span>Resmi platform destek kanalı</span>
                       )}
                     </div>
                   </div>

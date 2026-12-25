@@ -78,5 +78,10 @@ service cloud.firestore {
     match /platformSettings/{settingId} {
       allow read, write: if isSignedIn();
     }
+
+    // 10. Canlı Çevrimiçi / Son Görülme Durumları (Presence)
+    match /presence/{presenceId} {
+      allow read, write: if true;
+    }
   }
 }

@@ -36,6 +36,14 @@ import {
   playChimeSound,
   unlockChatAudio,
 } from '../../utils/soundNotification';
+import {
+  PresenceRecord,
+  formatPresenceStatus,
+  getCustomerPresenceId,
+  getTenantPresenceId,
+  startPresenceHeartbeat,
+  subscribeToPresence,
+} from '../../services/presenceService';
 import './ChatWidget.css';
 
 interface ChatWidgetProps {
@@ -65,6 +73,7 @@ export default function ChatWidget({ tenant }: ChatWidgetProps) {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() =>
     isChatSoundEnabled('customer')
   );
+  const [tenantPresence, setTenantPresence] = useState<PresenceRecord | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isOpenRef = useRef<boolean>(isOpen);
@@ -72,6 +81,20 @@ export default function ChatWidget({ tenant }: ChatWidgetProps) {
   isOpenRef.current = isOpen;
 
   const primaryColor = tenant.theme?.primaryColor || '#0071e3';
+
+  // İşletmenin çevrimiçi / son görülme durumunu dinle
+  useEffect(() => {
+    if (!tenant?.id) return;
+    return subscribeToPresence(getTenantPresenceId(tenant.id), setTenantPresence);
+  }, [tenant?.id]);
+
+  // Müşteri sohbeti başlattığında kendi çevrimiçi sinyalini yayınla
+  useEffect(() => {
+    if (!sessionId || !isInitialized) return;
+    return startPresenceHeartbeat(getCustomerPresenceId(sessionId));
+  }, [sessionId, isInitialized]);
+
+  const tenantStatus = formatPresenceStatus(tenantPresence);
 
   // Ses tercihini sekmeler arası senkron tut
   useEffect(() => {
@@ -387,8 +410,15 @@ export default function ChatWidget({ tenant }: ChatWidgetProps) {
                   <span>{tenant.brandName || tenant.name}</span>
                 </h3>
                 <div className="tp-chat-header__status">
-                  <span className="tp-chat-header__status-dot" />
-                  <span>Çevrimiçi • Canlı Destek</span>
+                  <span
+                    className="tp-chat-header__status-dot"
+                    style={
+                      tenantStatus.isOnline
+                        ? undefined
+                        : { background: '#94a3b8', boxShadow: 'none' }
+                    }
+                  />
+                  <span>{tenantStatus.label}</span>
                 </div>
               </div>
             </div>

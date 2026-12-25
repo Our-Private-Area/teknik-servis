@@ -65,6 +65,14 @@ import {
   playChatNotificationSound,
   playChimeSound,
 } from '../../utils/soundNotification';
+import {
+  PresenceRecord,
+  SUPERADMIN_PRESENCE_ID,
+  formatPresenceStatus,
+  getTenantPresenceId,
+  startPresenceHeartbeat,
+  subscribeToPresence,
+} from '../../services/presenceService';
 import toast from 'react-hot-toast';
 import './SuperAdminDashboard.css';
 
@@ -88,8 +96,14 @@ export default function SuperAdminDashboard() {
   const [supportSoundEnabled, setSupportSoundEnabled] = useState(() =>
     isChatSoundEnabled('superadmin')
   );
+  const [selectedTenantPresence, setSelectedTenantPresence] = useState<PresenceRecord | null>(null);
   const prevUnreadSupportRef = useRef<number | null>(null);
   const supportMessagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Süper admin çevrimiçi / son görülme sinyalini canlı tut
+  useEffect(() => {
+    return startPresenceHeartbeat(SUPERADMIN_PRESENCE_ID);
+  }, []);
 
   useEffect(() => {
     return subscribeChatSoundPreference('superadmin', (enabled) => {
@@ -150,6 +164,20 @@ export default function SuperAdminDashboard() {
     }
     return supportConversations[0] || null;
   }, [selectedSupportConvId, supportConversations]);
+
+  // Seçili işletmenin çevrimiçi / son görülme durumunu dinle
+  useEffect(() => {
+    if (!selectedSupportConv?.tenantId) {
+      setSelectedTenantPresence(null);
+      return;
+    }
+    return subscribeToPresence(
+      getTenantPresenceId(selectedSupportConv.tenantId),
+      setSelectedTenantPresence
+    );
+  }, [selectedSupportConv?.tenantId]);
+
+  const selectedTenantStatus = formatPresenceStatus(selectedTenantPresence);
 
   // Seçili işletmenin mesajlarını dinle
   useEffect(() => {
@@ -1239,8 +1267,26 @@ export default function SuperAdminDashboard() {
                         <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'white' }}>
                           {selectedSupportConv.tenantName}
                         </h4>
-                        <span style={{ fontSize: 11, color: '#94a3b8' }}>
-                          Tenant ID: <code>{selectedSupportConv.tenantId}</code>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            color: selectedTenantStatus.isOnline ? '#22c55e' : '#94a3b8',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
+                            marginTop: 2,
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: 7,
+                              height: 7,
+                              borderRadius: '50%',
+                              background: selectedTenantStatus.isOnline ? '#22c55e' : '#64748b',
+                              display: 'inline-block',
+                            }}
+                          />
+                          {selectedTenantStatus.label}
                         </span>
                       </div>
                       <button

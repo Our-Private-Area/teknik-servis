@@ -27,6 +27,10 @@ import { useAuthStore } from '../../store/authStore';
 import { useTenantServices, useTenantCustomers } from '../../hooks/useTenantData';
 import { subscribeToTenantConversations } from '../../services/chatService';
 import {
+  getTenantPresenceId,
+  startPresenceHeartbeat,
+} from '../../services/presenceService';
+import {
   isChatSoundEnabled,
   setChatSoundEnabled,
   subscribeChatSoundPreference,
@@ -84,6 +88,7 @@ export default function Header({ title, subtitle, onToggleSidebar }: HeaderProps
   // Canlı okunmamış mesajları dinle ve yeni mesajda ses çal
   useEffect(() => {
     if (!currentTenant?.id) return;
+    const stopPresence = startPresenceHeartbeat(getTenantPresenceId(currentTenant.id));
     prevUnreadCountRef.current = null;
 
     const unsub = subscribeToTenantConversations(currentTenant.id, (list) => {
@@ -98,7 +103,10 @@ export default function Header({ title, subtitle, onToggleSidebar }: HeaderProps
       prevUnreadCountRef.current = totalUnread;
       setUnreadChatCount(totalUnread);
     });
-    return () => unsub();
+    return () => {
+      stopPresence();
+      unsub();
+    };
   }, [currentTenant?.id]);
 
   const searchRef = useRef<HTMLDivElement>(null);
