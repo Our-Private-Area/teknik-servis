@@ -245,9 +245,9 @@ async function loadSuperAdminRecordFromDb(): Promise<SuperAdminCredentialRecord>
 
 async function persistSuperAdminRecordToDb(rec: SuperAdminCredentialRecord): Promise<void> {
   await ensureAnonymousOrAuthSession();
-  writeCachedSuperAdminRecord(rec);
 
   let savedToFirestore = false;
+  let lastError: unknown = null;
 
   try {
     await setDoc(doc(db, 'platformSettings', 'superadmin'), {
@@ -256,8 +256,8 @@ async function persistSuperAdminRecordToDb(rec: SuperAdminCredentialRecord): Pro
       updatedAt: rec.updatedAt,
     });
     savedToFirestore = true;
-  } catch {
-    // platformSettings kuralı henüz deploy edilmemiş olabilir
+  } catch (err) {
+    lastError = err;
   }
 
   try {
@@ -270,10 +270,16 @@ async function persistSuperAdminRecordToDb(rec: SuperAdminCredentialRecord): Pro
     });
     savedToFirestore = true;
   } catch (err) {
-    if (!savedToFirestore) {
-      throw err;
-    }
+    lastError = err;
   }
+
+  if (!savedToFirestore) {
+    console.error('Firestore superadmin password save failed:', lastError);
+    throw lastError || new Error('Firestore save failed');
+  }
+
+  // Yerel önbelleği yalnızca Firestore kaydı BAŞARILI olduktan sonra güncelle
+  writeCachedSuperAdminRecord(rec);
 }
 
 // Helper to authenticate session with Firebase Auth to satisfy Firestore Security Rules
